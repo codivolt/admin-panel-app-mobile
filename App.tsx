@@ -1,0 +1,230 @@
+import {
+  useFonts,
+  Lalezar_400Regular,
+} from "@expo-google-fonts/lalezar";
+import {
+  Vazirmatn_300Light,
+  Vazirmatn_400Regular,
+  Vazirmatn_500Medium,
+  Vazirmatn_600SemiBold,
+  Vazirmatn_700Bold,
+  Vazirmatn_800ExtraBold,
+  Vazirmatn_900Black,
+} from "@expo-google-fonts/vazirmatn";
+import {
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+  createNavigationContainerRef,
+} from "@react-navigation/native";
+import type { LinkingOptions, Theme } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
+import React, { useEffect, useMemo } from "react";
+import {
+  ActivityIndicator,
+  I18nManager,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Drawer } from "react-native-drawer-layout";
+
+import { ToastHost } from "./src/components/Toast";
+import { SidebarContent } from "./src/components/SidebarDrawer";
+import { AuthProvider, useAuth } from "./src/context/AuthContext";
+import { SidebarProvider, useSidebar } from "./src/context/SidebarContext";
+import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
+import { RootNavigator } from "./src/navigation/RootNavigator";
+import type { RootStackParamList } from "./src/navigation/types";
+import { LoginScreen } from "./src/screens/LoginScreen";
+
+I18nManager.allowRTL(true);
+I18nManager.forceRTL(true);
+
+const navRef = createNavigationContainerRef<RootStackParamList>();
+
+const linking: LinkingOptions<RootStackParamList> = {
+  prefixes: [
+    Platform.OS === "web" && typeof window !== "undefined"
+      ? window.location.origin
+      : "rollchi-admin://",
+  ],
+  config: {
+    initialRouteName: "Dashboard",
+    screens: {
+      Dashboard: "dashboard",
+      Categories: "categories",
+      Brands: "brands",
+      Orders: "orders",
+      Discounts: "discounts",
+      Delivery: "delivery",
+      Payments: "payments",
+      Products: "products",
+      Users: "users",
+      Articles: "articles",
+      Notifications: "notifications",
+      AuditLogs: "audit-logs",
+      CategoryCreate: "categories/new",
+      CategoryEdit: "categories/:id/edit",
+      CategoryAttributes: "categories/:categoryId/attributes",
+      BrandCreate: "brands/new",
+      BrandEdit: "brands/:id/edit",
+      OrderDetails: "orders/:id",
+      DiscountCreate: "discounts/new",
+      DiscountEdit: "discounts/:id/edit",
+      DeliveryCreate: "delivery/new",
+      DeliveryEdit: "delivery/:id/edit",
+      PaymentCreate: "payments/new",
+      PaymentEdit: "payments/:id/edit",
+      ArticleCreate: "articles/new",
+      ArticleEdit: "articles/:id/edit",
+    },
+  },
+};
+
+function AppWithDrawer() {
+  const sidebar = useSidebar();
+  const { colors } = useTheme();
+  return (
+    <Drawer
+      open={sidebar.isOpen}
+      onOpen={sidebar.open}
+      onClose={sidebar.close}
+      drawerPosition="right"
+      drawerType="front"
+      drawerStyle={styles.drawer}
+      style={Platform.OS === "web" ? styles.drawerRoot : undefined}
+      renderDrawerContent={() => <SidebarContent />}
+    >
+      <RootNavigator />
+    </Drawer>
+  );
+}
+
+function Root() {
+  const { token, loading } = useAuth();
+  const { colors, isDark } = useTheme();
+
+  const navTheme = useMemo<Theme>(() => {
+    const base = isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      dark: isDark,
+      colors: {
+        ...base.colors,
+        primary: colors.primary,
+        background: colors.bg,
+        card: colors.surface,
+        text: colors.fg,
+        border: colors.border,
+        notification: colors.primary,
+      },
+    };
+  }, [colors, isDark]);
+
+  // On web, never leave an authenticated session parked on the login URL.
+  // This covers browser back/forward restoring `/login` from history.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof window === "undefined" || !token) return;
+    if (window.location.pathname === "/login" || window.location.pathname === "/") {
+      window.history.replaceState(window.history.state, "", "/dashboard");
+    }
+  }, [token]);
+
+  if (loading) {
+    return <View style={[styles.splash, { backgroundColor: colors.bg }]} />;
+  }
+
+  if (!token) return <LoginScreen />;
+
+  return (
+    <NavigationContainer ref={navRef} linking={linking} theme={navTheme}>
+      <SidebarProvider>
+        <AppWithDrawer />
+      </SidebarProvider>
+    </NavigationContainer>
+  );
+}
+
+function Shell({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const { colors, isDark } = useTheme();
+
+  if (!fontsLoaded) {
+    return (
+      <View style={[styles.splash, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator color={colors.primary} size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <Root />
+      <ToastHost />
+    </>
+  );
+}
+
+export default function App() {
+  // On web the off-canvas drawer and page content must be clipped to the
+  // viewport, otherwise the drawer's translated layer extends the document
+  // and the whole page gets horizontal/vertical scrollbars.
+  useEffect(() => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+
+    const { documentElement: html, body } = document;
+    html.setAttribute("lang", "fa");
+    html.style.height = "100%";
+    html.style.overflow = "hidden";
+    body.style.height = "100%";
+    body.style.margin = "0";
+    body.style.overflow = "hidden";
+
+    const root =
+      document.getElementById("root") ??
+      (body.firstElementChild as HTMLElement | null);
+    if (root) {
+      root.style.height = "100%";
+      root.style.overflow = "hidden";
+    }
+  }, []);
+
+  const [fontsLoaded] = useFonts({
+    Lalezar_400Regular,
+    Vazirmatn_300Light,
+    Vazirmatn_400Regular,
+    Vazirmatn_500Medium,
+    Vazirmatn_600SemiBold,
+    Vazirmatn_700Bold,
+    Vazirmatn_800ExtraBold,
+    Vazirmatn_900Black,
+  });
+
+  return (
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <Shell fontsLoaded={fontsLoaded} />
+        </AuthProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const styles = StyleSheet.create({
+  splash: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  // Clip the drawer's off-canvas layer so it can't create page scroll.
+  drawerRoot: {
+    flex: 1,
+    overflow: "hidden",
+  },
+  drawer: {
+    width: 300,
+  },
+});

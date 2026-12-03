@@ -1,0 +1,36 @@
+export type RootStackParamList = {
+  Dashboard: undefined;
+  Categories: undefined;
+  Brands: undefined;
+  Orders: undefined;
+  Discounts: undefined;
+  Delivery: undefined;
+  Payments: undefined;
+  Products: undefined;
+  Users: undefined;
+  Articles: undefined;
+  Notifications: undefined;
+  AuditLogs: undefined;
+  Permissions: undefined;
+  PermissionCreate: undefined;
+  CategoryCreate: undefined;
+  CategoryEdit: { id: string };
+  ProductCreate: undefined;
+  ProductEdit: { id: string };
+  CategoryAttributes: { categoryId: string; categoryName?: string };
+  BrandCreate: undefined;
+  BrandEdit: { id: string };
+  OrderDetails: { id: string };
+  DiscountCreate: undefined;
+  DiscountEdit: { id: string };
+  DeliveryCreate: undefined;
+  DeliveryEdit: { id: string };
+  PaymentCreate: undefined;
+  PaymentEdit: { id: string };
+  ArticleCreate: undefined;
+  ArticleEdit: { id: string };
+  UserCreate: undefined;
+  UserEdit: { id: string };
+};
+
+export type TabParamList = RootStackParamList;

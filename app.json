@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "رولچی مدیریت",
+    "slug": "rollchi-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#06060a",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rollchi.admin"
+    },
+    "android": {
+      "package": "com.rollchi.admin"
+    },
+    "plugins": ["expo-asset"]
+  }
+}
