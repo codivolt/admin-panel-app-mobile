@@ -210,7 +210,6 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.lg,
       ...shadow.card,
     },
-    barRow: { flexDirection: "row", alignItems: "center", marginBottom: 8, gap: 8 },
     barTrack: {
       flex: 1,
       height: 10,
@@ -219,8 +218,6 @@ const createStyles = (colors: ThemeColors) =>
       overflow: "hidden",
     },
     barFill: { height: "100%", borderRadius: 5 },
-    barLabel: { color: colors.muted, fontSize: 10, width: 42, textAlign: "right" },
-    barValue: { color: colors.fgSoft, fontSize: 10, fontWeight: "700", width: 78, textAlign: "left" },
     bestRow: { flexDirection: "row", alignItems: "center", marginBottom: 12, gap: 10 },
     rank: {
       width: 26,

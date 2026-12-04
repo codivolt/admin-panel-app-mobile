@@ -15,6 +15,10 @@ import {
 import { deletePaymentAccount, getPaymentAccounts } from "../api/client";
 import type { PaymentAccount } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { ConfirmDeleteBar } from "../components/ConfirmDeleteBar";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -181,14 +185,7 @@ export function PaymentAccountsScreen() {
       />
 
       {loading && items.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2].map((index) => (
-            <View key={index} style={styles.skeletonCard}>
-              <View style={[styles.skeletonLine, { width: "48%" }]} />
-              <View style={[styles.skeletonLine, { width: "70%", marginTop: 10 }]} />
-            </View>
-          ))}
-        </View>
+        <ListSkeleton count={3} lines={["48%", "70%"]} />
       ) : (
         <FlatList
           data={paged}
@@ -263,42 +260,12 @@ export function PaymentAccountsScreen() {
                 </View>
 
                 {confirming ? (
-                  <View style={styles.confirmRow}>
-                    <Text style={styles.confirmText}>
-                      «{item.name}» حذف شود؟
-                    </Text>
-                    <View style={styles.confirmActions}>
-                      <Pressable
-                        style={[styles.confirmBtn, { backgroundColor: colors.danger }]}
-                        onPress={() => remove(item)}
-                        disabled={busyId === item.id}
-                      >
-                        {busyId === item.id ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Text style={[styles.confirmBtnText, { color: "#fff" }]}>
-                            حذف
-                          </Text>
-                        )}
-                      </Pressable>
-                      <Pressable
-                        style={[
-                          styles.confirmBtn,
-                          {
-                            backgroundColor: colors.surface2,
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        onPress={() => setConfirmId(null)}
-                        disabled={busyId === item.id}
-                      >
-                        <Text style={[styles.confirmBtnText, { color: colors.muted }]}>
-                          انصراف
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  <ConfirmDeleteBar
+                    message={`«${item.name}» حذف شود؟`}
+                    onCancel={() => setConfirmId(null)}
+                    onConfirm={() => remove(item)}
+                    busy={busyId === item.id}
+                  />
                 ) : (
                   <View style={styles.actions}>
                     <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("PaymentEdit", { id: item.id })} />
@@ -309,37 +276,17 @@ export function PaymentAccountsScreen() {
             );
           }}
           ListFooterComponent={
-            pageCount > 1 ? (
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 10 }}>
-                <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, opacity: currentPage <= 1 ? 0.4 : 1 }} onPress={() => currentPage > 1 && setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-                  <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>قبلی</Text>
-                </Pressable>
-                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{currentPage} از {pageCount}</Text>
-                <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border, opacity: currentPage >= pageCount ? 0.4 : 1 }} onPress={() => currentPage < pageCount && setPage((p) => Math.min(pageCount, p + 1))} disabled={currentPage >= pageCount}>
-                  <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>بعدی</Text>
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager page={currentPage} pageCount={pageCount} onChange={setPage} />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(5,150,105,0.3)", "rgba(34,211,238,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name="card-outline" size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>هیچ روش پرداختی تعریف نشده است</Text>
-              <Text style={styles.emptyText}>
-                برای پرداخت کارت به کارت، شبا یا ارز دیجیتال، حساب واریز بسازید.
-              </Text>
-              <Pressable
-                style={styles.emptyBtn}
-                onPress={() => navigation.navigate("PaymentCreate")}
-              >
-                <Text style={styles.emptyBtnText}>افزودن روش پرداخت</Text>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon="card-outline"
+              gradient={["rgba(5,150,105,0.3)", "rgba(34,211,238,0.14)"]}
+              title="هیچ روش پرداختی تعریف نشده است"
+              text="برای پرداخت کارت به کارت، شبا یا ارز دیجیتال، حساب واریز بسازید."
+              actionLabel="افزودن روش پرداخت"
+              onAction={() => navigation.navigate("PaymentCreate")}
+            />
           }
         />
       )}
@@ -447,16 +394,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     addBtnText: { color: "#0b0b12", fontSize: 11.5, fontWeight: "900" },
 
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.xxl,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.md,
-    },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
-
     card: {
       marginHorizontal: spacing.lg,
       marginBottom: spacing.md,
@@ -532,61 +469,4 @@ const createStyles = (colors: ThemeColors) =>
     },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    actionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 5,
-      paddingVertical: 9,
-      borderRadius: radius.md,
-      borderWidth: 1,
-    },
-    actionText: { fontSize: 11.5, fontWeight: "800" },
-
-    confirmRow: {
-      marginTop: spacing.md,
-      paddingTop: spacing.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-      gap: spacing.sm,
-    },
-    confirmText: { color: colors.fgSoft, fontSize: 11.5, fontWeight: "700", textAlign: "right" },
-    confirmActions: { flexDirection: "row-reverse", gap: spacing.sm },
-    confirmBtn: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 9,
-      borderRadius: radius.md,
-    },
-    confirmBtnText: { fontSize: 11.5, fontWeight: "800" },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.md,
-    },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 20,
-      textAlign: "center",
-      marginTop: 6,
-    },
-    emptyBtn: {
-      marginTop: spacing.md,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: radius.full,
-      backgroundColor: colors.primarySoft,
-      borderWidth: 1,
-      borderColor: "rgba(255,45,111,0.3)",
-    },
-    emptyBtnText: { color: colors.primary, fontSize: 11.5, fontWeight: "800" },
   });

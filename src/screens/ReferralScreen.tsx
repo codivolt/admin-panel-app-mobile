@@ -122,11 +122,8 @@ const styles = StyleSheet.create({
   addText: { color: "#fff", fontWeight: "700" },
   content: { padding: spacing.lg, paddingBottom: 100 },
   card: { flexDirection: "row", alignItems: "center", borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, gap: spacing.md, ...shadow.card },
-  iconWrap: { width: 44, height: 44, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
   name: { fontSize: 15, fontWeight: "700" },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  editBtn: { width: 38, height: 38, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
-  deleteBtn: { width: 38, height: 38, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
   overlay: { flex: 1, justifyContent: "flex-end" },
   sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.sm },
   modalTitle: { fontSize: 18, fontWeight: "800", marginBottom: spacing.sm },
@@ -136,6 +133,4 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
   cancelBtn: { flex: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, alignItems: "center" },
   cancelText: { color: colors.muted, fontWeight: "700" },
-  saveBtn: { flex: 1, borderRadius: radius.lg, padding: spacing.md, alignItems: "center" },
-  saveText: { color: "#fff", fontWeight: "700" },
 });

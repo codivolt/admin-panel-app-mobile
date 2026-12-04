@@ -16,6 +16,11 @@ import {
 import { deleteBrand, getBrands, resolveImage } from "../api/client";
 import type { Brand } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { ConfirmDeleteBar } from "../components/ConfirmDeleteBar";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { SearchField } from "../components/SearchField";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
@@ -173,22 +178,11 @@ export function BrandsScreen() {
         <PrimaryButton label="افزودن برند جدید" onPress={() => navigation.navigate("BrandCreate")} icon="add-circle" style={styles.ctaWrap} />
       </View>
 
-      <View style={styles.toolbar}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="جستجوی نام یا نامک برند…"
-            value={search}
-            onChangeText={setSearch}
-          />
-          {search ? (
-            <Pressable hitSlop={10} onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" size={18} color={colors.mutedSoft} />
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <SearchField
+        value={search}
+        onChangeText={setSearch}
+        placeholder="جستجوی نام یا نامک برند…"
+      />
 
       <View style={styles.filters}>
         {FILTERS.map((f) => {
@@ -227,44 +221,14 @@ export function BrandsScreen() {
       <AdminHeader title="برندها" subtitle="مدیریت برندهای فروشگاه" icon="business" />
 
       {loading && brands.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2, 3].map((i) => (
-            <View key={i} style={styles.skeletonCard}>
-              <View style={styles.skeletonAvatar} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <View style={[styles.skeletonLine, { width: "55%" }]} />
-                <View style={[styles.skeletonLine, { width: "32%" }]} />
-              </View>
-            </View>
-          ))}
-        </View>
+        <ListSkeleton count={4} leading="avatar" />
       ) : (
         <FlatList
           data={paged}
           keyExtractor={(i) => i.id}
           ListHeaderComponent={header}
           ListFooterComponent={
-            pageCount > 1 ? (
-              <View style={styles.pager}>
-                <Pressable
-                  style={[styles.pageBtn, currentPage <= 1 && styles.pageBtnDisabled]}
-                  onPress={() => goToPage(currentPage - 1)}
-                  disabled={currentPage <= 1}
-                >
-                  <Text style={styles.pageBtnText}>قبلی</Text>
-                </Pressable>
-                <Text style={styles.pageInfo}>
-                  {toFaDigits(currentPage)} از {toFaDigits(pageCount)}
-                </Text>
-                <Pressable
-                  style={[styles.pageBtn, currentPage >= pageCount && styles.pageBtnDisabled]}
-                  onPress={() => goToPage(currentPage + 1)}
-                  disabled={currentPage >= pageCount}
-                >
-                  <Text style={styles.pageBtnText}>بعدی</Text>
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager page={currentPage} pageCount={pageCount} onChange={goToPage} />
           }
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
@@ -329,30 +293,18 @@ export function BrandsScreen() {
                             {item.description}
                           </Text>
                         </View>
-                      ) : null}
+                      ) : undefined}
                     </View>
                   </View>
                 </View>
 
                 {confirming ? (
-                  <View style={styles.confirmRow}>
-                    <View style={styles.confirmTextWrap}>
-                      <Ionicons name="alert-circle" size={16} color={colors.danger} />
-                      <Text style={styles.confirmText} numberOfLines={2}>
-                        «{item.name}» حذف شود؟
-                      </Text>
-                    </View>
-                    <Pressable style={[styles.confirmBtn, styles.cancelBtn]} onPress={() => setConfirmId(null)}>
-                      <Text style={styles.cancelText}>انصراف</Text>
-                    </Pressable>
-                    <Pressable
-                      style={[styles.confirmBtn, styles.deleteBtn]}
-                      onPress={() => remove(item.id)}
-                      disabled={busy}
-                    >
-                      {busy ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.deleteText}>حذف</Text>}
-                    </Pressable>
-                  </View>
+                  <ConfirmDeleteBar
+                    message={`«${item.name}» حذف شود؟`}
+                    onCancel={() => setConfirmId(null)}
+                    onConfirm={() => remove(item.id)}
+                    busy={busy}
+                  />
                 ) : (
                   <View style={styles.actions}>
                     <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("BrandEdit", { id: item.id })} />
@@ -363,29 +315,24 @@ export function BrandsScreen() {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(255,45,111,0.28)", "rgba(34,211,238,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name={search ? "search" : "business-outline"} size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>{search ? "برندی با این مشخصات پیدا نشد" : "هنوز برندی ثبت نشده"}</Text>
-              <Text style={styles.emptyText}>
-                {search ? "عبارت جستجو یا فیلتر را تغییر دهید." : "اولین برند فروشگاه را بسازید."}
-              </Text>
-              {search ? (
-                <Pressable
-                  style={styles.emptyBtn}
-                  onPress={() => {
-                    setSearch("");
-                    setFilter("all");
-                  }}
-                >
-                  <Text style={styles.emptyBtnText}>پاک کردن فیلترها</Text>
-                </Pressable>
-              ) : null}
-            </View>
+            <EmptyState
+              icon={search ? "search" : "business-outline"}
+              title={search ? "برندی با این مشخصات پیدا نشد" : "هنوز برندی ثبت نشده"}
+              text={
+                search
+                  ? "عبارت جستجو یا فیلتر را تغییر دهید."
+                  : "اولین برند فروشگاه را بسازید."
+              }
+              actionLabel={search ? "پاک کردن فیلترها" : undefined}
+              onAction={
+                search
+                  ? () => {
+                      setSearch("");
+                      setFilter("all");
+                    }
+                  : undefined
+              }
+            />
           }
         />
       )}
@@ -397,7 +344,6 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
     content: { paddingBottom: 110 },
-    pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 
     hero: {
       marginHorizontal: spacing.lg,
@@ -427,12 +373,6 @@ const createStyles = (colors: ThemeColors) =>
     heroStatValue: { color: colors.fg, fontSize: 12.5, fontWeight: "800" },
     heroStatLabel: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
     ctaWrap: { marginTop: spacing.lg, borderRadius: radius.xl, overflow: "hidden" },
-    cta: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 7, paddingVertical: 13, borderRadius: radius.xl },
-    ctaText: { color: "#0b0b12", fontSize: 13.5, fontWeight: "900" },
-
-    toolbar: { flexDirection: "row", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.lg },
-    searchBox: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 8, height: 48, backgroundColor: colors.surface2, borderRadius: radius.xl, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
-    searchInput: { flex: 1, paddingVertical: 0, fontSize: 13.5, color: colors.fg },
 
     filters: { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 4 },
     chip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
@@ -443,11 +383,6 @@ const createStyles = (colors: ThemeColors) =>
     listHead: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", paddingHorizontal: spacing.lg, marginTop: spacing.lg, marginBottom: spacing.sm },
     listTitle: { color: colors.fg, fontSize: 15, fontWeight: "800" },
     listCount: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.md },
-    skeletonAvatar: { width: 56, height: 56, borderRadius: radius.lg, backgroundColor: colors.surface2 },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
 
     card: { marginHorizontal: spacing.lg, marginBottom: spacing.md, backgroundColor: colors.surface, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, ...shadow.card },
     cardTop: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.md },
@@ -465,28 +400,4 @@ const createStyles = (colors: ThemeColors) =>
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    actionBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 9, borderRadius: radius.md, borderWidth: 1 },
-    actionText: { fontSize: 11.5, fontWeight: "800" },
-
-    confirmRow: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
-    confirmTextWrap: { flex: 1, flexDirection: "row-reverse", alignItems: "center", gap: 5 },
-    confirmText: { flex: 1, color: colors.fgSoft, fontSize: 11.5, fontWeight: "700" },
-    confirmBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.md, alignItems: "center", justifyContent: "center", minWidth: 62 },
-    cancelBtn: { backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
-    cancelText: { color: colors.muted, fontSize: 11.5, fontWeight: "800" },
-    deleteBtn: { backgroundColor: colors.danger },
-    deleteText: { color: "#1a0505", fontSize: 11.5, fontWeight: "900" },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: { width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center", marginBottom: spacing.md },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: { color: colors.muted, fontSize: 12, lineHeight: 20, textAlign: "center", marginTop: 6 },
-    emptyBtn: { marginTop: spacing.md, paddingHorizontal: 16, paddingVertical: 9, borderRadius: radius.full, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: "rgba(255,45,111,0.3)" },
-    emptyBtnText: { color: colors.primary, fontSize: 11.5, fontWeight: "800" },
-
-    pager: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 10, marginHorizontal: spacing.lg, marginBottom: spacing.lg },
-    pageBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border },
-    pageBtnDisabled: { opacity: 0.4 },
-    pageBtnText: { color: colors.fg, fontSize: 12, fontWeight: "700" },
-    pageInfo: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   });

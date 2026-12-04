@@ -61,6 +61,5 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...shadow.card,
   },
-  iconWrap: { width: 52, height: 52, borderRadius: radius.lg, alignItems: "center", justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "700", textAlign: "center" },
 });

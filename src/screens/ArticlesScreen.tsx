@@ -21,6 +21,10 @@ import {
 } from "../api/client";
 import type { Article } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { ConfirmDeleteBar } from "../components/ConfirmDeleteBar";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -238,21 +242,11 @@ export function ArticlesScreen() {
       />
 
       {loading && items.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2].map((index) => (
-            <View key={index} style={styles.skeletonCard}>
-              <View style={styles.skeletonRow}>
-                <View style={styles.skeletonThumb} />
-                <View style={{ flex: 1 }}>
-                  <View style={[styles.skeletonLine, { width: "52%" }]} />
-                  <View
-                    style={[styles.skeletonLine, { width: "34%", marginTop: 9 }]}
-                  />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
+        <ListSkeleton
+          count={3}
+          leading="thumb"
+          lines={["52%", "34%"]}
+        />
       ) : (
         <FlatList
           data={items}
@@ -309,42 +303,12 @@ export function ArticlesScreen() {
                 </View>
 
                 {confirming ? (
-                  <View style={styles.confirmRow}>
-                    <Text style={styles.confirmText}>
-                      «{item.title}» حذف شود؟
-                    </Text>
-                    <View style={styles.confirmActions}>
-                      <Pressable
-                        style={[styles.confirmBtn, { backgroundColor: colors.danger }]}
-                        onPress={() => remove(item)}
-                        disabled={busyId === item.id}
-                      >
-                        {busyId === item.id ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Text style={[styles.confirmBtnText, { color: "#fff" }]}>
-                            حذف
-                          </Text>
-                        )}
-                      </Pressable>
-                      <Pressable
-                        style={[
-                          styles.confirmBtn,
-                          {
-                            backgroundColor: colors.surface2,
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        onPress={() => setConfirmId(null)}
-                        disabled={busyId === item.id}
-                      >
-                        <Text style={[styles.confirmBtnText, { color: colors.muted }]}>
-                          انصراف
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  <ConfirmDeleteBar
+                    message={`«${item.title}» حذف شود؟`}
+                    onCancel={() => setConfirmId(null)}
+                    onConfirm={() => remove(item)}
+                    busy={busyId === item.id}
+                  />
                 ) : (
                   <View style={styles.actions}>
                     <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("ArticleEdit", { id: item.id })} />
@@ -355,55 +319,22 @@ export function ArticlesScreen() {
             );
           }}
           ListFooterComponent={
-            totalPages > 1 ? (
-              <View style={styles.pagination}>
-                <Pressable
-                  style={[
-                    styles.pageBtn,
-                    page <= 1 && styles.pageBtnDisabled,
-                  ]}
-                  onPress={() => page > 1 && setPage((p) => p - 1)}
-                  disabled={page <= 1}
-                >
-                  <Ionicons name="chevron-forward" size={16} color={colors.fg} />
-                  <Text style={styles.pageBtnText}>قبلی</Text>
-                </Pressable>
-                <Text style={styles.pageInfo}>
-                  {toFaDigits(page)} از {toFaDigits(totalPages)}
-                </Text>
-                <Pressable
-                  style={[
-                    styles.pageBtn,
-                    page >= totalPages && styles.pageBtnDisabled,
-                  ]}
-                  onPress={() => page < totalPages && setPage((p) => p + 1)}
-                  disabled={page >= totalPages}
-                >
-                  <Text style={styles.pageBtnText}>بعدی</Text>
-                  <Ionicons name="chevron-back" size={16} color={colors.fg} />
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager
+              page={page}
+              pageCount={totalPages}
+              onChange={setPage}
+              showChevrons
+            />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(139,92,246,0.28)", "rgba(34,211,238,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name="document-text-outline" size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>هیچ مقاله‌ای یافت نشد</Text>
-              <Text style={styles.emptyText}>
-                مقالهٔ جدید بسازید تا محتوای سئوی سایت تکمیل شود.
-              </Text>
-              <Pressable
-                style={styles.emptyBtn}
-                onPress={() => navigation.navigate("ArticleCreate")}
-              >
-                <Text style={styles.emptyBtnText}>افزودن مقاله</Text>
-              </Pressable>
-            </View>
+            <EmptyState
+              icon="document-text-outline"
+              gradient={["rgba(139,92,246,0.28)", "rgba(34,211,238,0.14)"]}
+              title="هیچ مقاله‌ای یافت نشد"
+              text="مقالهٔ جدید بسازید تا محتوای سئوی سایت تکمیل شود."
+              actionLabel="افزودن مقاله"
+              onAction={() => navigation.navigate("ArticleCreate")}
+            />
           }
         />
       )}
@@ -540,23 +471,6 @@ const createStyles = (colors: ThemeColors) =>
     filterText: { color: colors.muted, fontSize: 10.5, fontWeight: "700" },
     filterTextActive: { color: colors.primary },
 
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.xxl,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.md,
-    },
-    skeletonRow: { flexDirection: "row-reverse", gap: spacing.sm },
-    skeletonThumb: {
-      width: 52,
-      height: 40,
-      borderRadius: radius.md,
-      backgroundColor: colors.surface2,
-    },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
-
     card: {
       marginHorizontal: spacing.lg,
       marginBottom: spacing.md,
@@ -600,83 +514,4 @@ const createStyles = (colors: ThemeColors) =>
     date: { color: colors.mutedSoft, fontSize: 9.5, marginTop: 4, textAlign: "right" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    actionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 5,
-      paddingVertical: 9,
-      borderRadius: radius.md,
-      borderWidth: 1,
-    },
-    actionText: { fontSize: 11.5, fontWeight: "800" },
-
-    confirmRow: {
-      marginTop: spacing.md,
-      paddingTop: spacing.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-      gap: spacing.sm,
-    },
-    confirmText: { color: colors.fgSoft, fontSize: 11.5, fontWeight: "700", textAlign: "right" },
-    confirmActions: { flexDirection: "row-reverse", gap: spacing.sm },
-    confirmBtn: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 9,
-      borderRadius: radius.md,
-    },
-    confirmBtnText: { fontSize: 11.5, fontWeight: "800" },
-
-    pagination: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: spacing.md,
-      paddingVertical: spacing.md,
-    },
-    pageBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 11,
-      paddingVertical: 7,
-      borderRadius: radius.md,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    pageBtnDisabled: { opacity: 0.45 },
-    pageBtnText: { color: colors.fg, fontSize: 11, fontWeight: "700" },
-    pageInfo: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.md,
-    },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 20,
-      textAlign: "center",
-      marginTop: 6,
-    },
-    emptyBtn: {
-      marginTop: spacing.md,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: radius.full,
-      backgroundColor: colors.primarySoft,
-      borderWidth: 1,
-      borderColor: "rgba(255,45,111,0.3)",
-    },
-    emptyBtnText: { color: colors.primary, fontSize: 11.5, fontWeight: "800" },
   });

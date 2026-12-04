@@ -116,7 +116,7 @@ export function BottomSheetModal({
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     overlay: { flex: 1, justifyContent: "flex-end" },
-    backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.6)" },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0,0,0,0.6)" },
     sheet: {
       backgroundColor: colors.surface,
       borderTopLeftRadius: radius.xxl,

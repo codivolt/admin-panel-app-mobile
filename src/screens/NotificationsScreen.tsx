@@ -19,6 +19,9 @@ import {
 } from "../api/client";
 import type { Notification } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
 import { IconBadge } from "../components/IconBadge";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -299,21 +302,7 @@ export function NotificationsScreen() {
       />
 
       {loading && items.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2, 3].map((index) => (
-            <View key={index} style={styles.skeletonCard}>
-              <View style={styles.skeletonRow}>
-                <View style={styles.skeletonIcon} />
-                <View style={{ flex: 1 }}>
-                  <View style={[styles.skeletonLine, { width: "42%" }]} />
-                  <View
-                    style={[styles.skeletonLine, { width: "78%", marginTop: 9 }]}
-                  />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
+        <ListSkeleton count={4} leading="icon" lines={["42%", "78%"]} />
       ) : (
         <FlatList
           data={paged}
@@ -406,31 +395,15 @@ export function NotificationsScreen() {
             );
           }}
           ListFooterComponent={
-            pageCount > 1 ? (
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 10 }}>
-                <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.border, opacity: currentPage <= 1 ? 0.4 : 1 }} onPress={() => currentPage > 1 && setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-                  <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>قبلی</Text>
-                </Pressable>
-                <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{currentPage} از {pageCount}</Text>
-                <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.border, opacity: currentPage >= pageCount ? 0.4 : 1 }} onPress={() => currentPage < pageCount && setPage((p) => Math.min(pageCount, p + 1))} disabled={currentPage >= pageCount}>
-                  <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>بعدی</Text>
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager page={currentPage} pageCount={pageCount} onChange={setPage} />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(34,211,238,0.28)", "rgba(5,150,105,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name="notifications-outline" size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>{emptyTitle}</Text>
-              <Text style={styles.emptyText}>
-                رویدادهای جدید فروشگاه در این بخش نمایش داده می‌شوند.
-              </Text>
-            </View>
+            <EmptyState
+              icon="notifications-outline"
+              gradient={["rgba(34,211,238,0.28)", "rgba(5,150,105,0.14)"]}
+              title={emptyTitle}
+              text="رویدادهای جدید فروشگاه در این بخش نمایش داده می‌شوند."
+            />
           }
         />
       )}
@@ -579,24 +552,10 @@ const createStyles = (colors: ThemeColors) =>
     markAllDisabled: { borderColor: colors.border },
     markAllText: { color: colors.secondary, fontSize: 10.5, fontWeight: "800" },
 
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: {
-      borderRadius: radius.xxl,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.md,
-    },
-    skeletonRow: { flexDirection: "row-reverse", gap: spacing.sm },
-    skeletonIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: radius.lg,
-      },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
-
     card: {
       marginHorizontal: spacing.lg,
       marginBottom: spacing.sm,
+      backgroundColor: colors.surface,
       borderRadius: radius.xxl,
       borderWidth: 1,
       borderColor: colors.border,
@@ -612,15 +571,9 @@ const createStyles = (colors: ThemeColors) =>
       right: 0,
       width: 3,
       borderRadius: 2,
-      },
-    cardTop: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 10 },
-    iconWrap: {
-      width: 40,
-      height: 40,
-      borderRadius: radius.lg,
-      alignItems: "center",
-      justifyContent: "center",
+      backgroundColor: colors.primary,
     },
+    cardTop: { flexDirection: "row-reverse", alignItems: "flex-start", gap: 10 },
     cardBody: { flex: 1 },
     chipsRow: {
       flexDirection: "row-reverse",
@@ -666,23 +619,5 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: radius.md,
       alignItems: "center",
       justifyContent: "center",
-    },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.md,
-    },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 20,
-      textAlign: "center",
-      marginTop: 6,
     },
   });

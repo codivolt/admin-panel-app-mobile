@@ -28,6 +28,7 @@ import {
   uploadCategoryImage,
 } from "../api/client";
 import { AdminHeader } from "../components/AdminHeader";
+import { ToggleRow } from "../components/ToggleRow";
 import { ImagePickerField } from "../components/ImagePickerField";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { notifyError, toast } from "../components/Toast";
@@ -369,25 +370,12 @@ export function CategoryFormScreen() {
                     </View>
                   </View>
 
-                  <Pressable
-                    style={styles.toggleRow}
-                    onPress={() => setIsActive((v) => !v)}
-                  >
-                    <View style={styles.toggleTextWrap}>
-                      <Text style={styles.label}>نمایش در فروشگاه</Text>
-                      <Text style={styles.toggleSub}>
-                        {isActive ? "این دسته فعال است" : "این دسته غیرفعال است"}
-                      </Text>
-                    </View>
-                    <View style={[styles.switch, isActive && styles.switchOn]}>
-                      <View
-                        style={[
-                          styles.switchKnob,
-                          isActive && { transform: [{ translateX: 20 }] },
-                        ]}
-                      />
-                    </View>
-                  </Pressable>
+                  <ToggleRow
+                    label="نمایش در فروشگاه"
+                    hint={isActive ? "این دسته فعال است" : "این دسته غیرفعال است"}
+                    value={isActive}
+                    onChange={setIsActive}
+                  />
 
                   <PrimaryButton label="مرحله بعد: ویژگی‌ها" onPress={saveInfo} loading={saving} disabled={saving || uploading} icon="arrow-back" style={{ marginTop: spacing.md }} />
                 </>
@@ -630,42 +618,6 @@ const createStyles = (colors: ThemeColors) =>
     backgroundColor: colors.surface,
     ...shadow.card,
   },
-  preview: { width: "100%", height: "100%" },
-  placeholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4 },
-  placeholderIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,45,111,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(255,45,111,0.25)",
-    marginBottom: 4,
-  },
-  placeholderTitle: { color: colors.fg, fontSize: 13, fontWeight: "800" },
-  placeholderHint: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
-  uploadOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(6,6,10,0.72)",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  uploadText: { color: "#fff", fontSize: 12, fontWeight: "700" },
-  editOverlay: {
-    position: "absolute",
-    bottom: 10,
-    right: 10,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radius.full,
-    backgroundColor: colors.accent,
-  },
-  editOverlayText: { color: "#0b0b12", fontSize: 10.5, fontWeight: "900" },
 
   field: { marginBottom: spacing.md },
   label: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", marginBottom: 6 },
@@ -679,41 +631,6 @@ const createStyles = (colors: ThemeColors) =>
   input: { paddingVertical: 13, fontSize: 13.5, color: colors.fg },
   multilineWrap: { paddingTop: 2 },
   multiline: { height: 84, textAlignVertical: "top" },
-
-  toggleRow: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  toggleTextWrap: { flex: 1 },
-  toggleSub: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
-  switch: {
-    width: 44,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.surface2,
-    justifyContent: "center",
-    paddingHorizontal: 3,
-  },
-  switchOn: { backgroundColor: colors.primary },
-  switchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
-
-  primaryWrap: { borderRadius: radius.xl, overflow: "hidden", ...shadow.tint },
-  primaryBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.lg,
-  },
-  primaryText: { color: "#0b0b12", fontSize: 13.5, fontWeight: "900" },
 
   infoCard: {
     flexDirection: "row-reverse",

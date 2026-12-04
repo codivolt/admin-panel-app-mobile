@@ -713,16 +713,4 @@ const createStyles = (colors: ThemeColors) =>
 
     confirmBox: { gap: spacing.sm },
     confirmText: { color: colors.fgSoft, fontSize: 12, lineHeight: 19, textAlign: "right" },
-    deleteBtn: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      paddingVertical: 10,
-      borderRadius: radius.md,
-      backgroundColor: colors.dangerBg,
-      borderWidth: 1,
-      borderColor: "rgba(248,113,113,0.35)",
-    },
-    deleteText: { color: colors.danger, fontSize: 12, fontWeight: "800" },
   });

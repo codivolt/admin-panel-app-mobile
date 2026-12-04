@@ -30,6 +30,7 @@ import {
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Drawer } from "react-native-drawer-layout";
 
+import { ThemeSwitchOverlay } from "./src/components/ThemeSwitchOverlay";
 import { ToastHost } from "./src/components/Toast";
 import { SidebarContent } from "./src/components/SidebarDrawer";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
@@ -40,7 +41,7 @@ import type { RootStackParamList } from "./src/navigation/types";
 import { LoginScreen } from "./src/screens/LoginScreen";
 
 I18nManager.allowRTL(true);
-I18nManager.forceRTL(true);
+I18nManager.forceRTL(false);
 
 const navRef = createNavigationContainerRef<RootStackParamList>();
 
@@ -159,11 +160,12 @@ function Shell({ fontsLoaded }: { fontsLoaded: boolean }) {
   }
 
   return (
-    <>
+    <View style={styles.app}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Root />
       <ToastHost />
-    </>
+      <ThemeSwitchOverlay />
+    </View>
   );
 }
 
@@ -214,6 +216,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  app: {
+    flex: 1,
+  },
   splash: {
     flex: 1,
     alignItems: "center",

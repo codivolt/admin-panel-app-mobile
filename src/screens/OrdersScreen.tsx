@@ -19,6 +19,10 @@ import {
 } from "../api/client";
 import type { Order } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { SearchField } from "../components/SearchField";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -261,23 +265,11 @@ export function OrdersScreen() {
         </View>
       </View>
 
-      <View style={styles.toolbar}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="کد سفارش، نام یا شماره موبایل مشتری…"
-            value={search}
-            onChangeText={setSearch}
-            returnKeyType="search"
-          />
-          {search ? (
-            <Pressable hitSlop={10} onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" size={18} color={colors.mutedSoft} />
-            </Pressable>
-          ) : null}
-        </View>
-      </View>
+      <SearchField
+        value={search}
+        onChangeText={setSearch}
+        placeholder="کد سفارش، نام یا شماره موبایل مشتری…"
+      />
 
       <View style={styles.statusChips}>
         {STATUS_FILTERS.map((item) => {
@@ -347,15 +339,7 @@ export function OrdersScreen() {
       />
 
       {loading && orders.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2].map((index) => (
-            <View key={index} style={styles.skeletonCard}>
-              <View style={[styles.skeletonLine, { width: "45%" }]} />
-              <View style={[styles.skeletonLine, { width: "70%", marginTop: 10 }]} />
-              <View style={[styles.skeletonLine, { width: "30%", marginTop: 10 }]} />
-            </View>
-          ))}
-        </View>
+        <ListSkeleton count={3} lines={["45%", "70%", "30%"]} />
       ) : (
         <FlatList
           ref={listRef}
@@ -373,66 +357,13 @@ export function OrdersScreen() {
             />
           }
           ListFooterComponent={
-            totalPages > 1 ? (
-              <View style={styles.pager}>
-                <Pressable
-                  disabled={page <= 1}
-                  onPress={() => goToPage(page - 1)}
-                  style={({ pressed }) => [
-                    styles.pagerBtn,
-                    page <= 1 && styles.pagerBtnDisabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={15}
-                    color={page <= 1 ? colors.mutedSoft : colors.fg}
-                  />
-                  <Text
-                    style={[
-                      styles.pagerBtnText,
-                      page <= 1 && styles.pagerBtnTextDisabled,
-                    ]}
-                  >
-                    قبلی
-                  </Text>
-                </Pressable>
-
-                <View style={styles.pagerInfo}>
-                  <Text style={styles.pagerTitle}>
-                    صفحه {toFaDigits(page)} از {toFaDigits(totalPages)}
-                  </Text>
-                  <Text style={styles.pagerRange}>
-                    {toFaDigits(total)} سفارش
-                  </Text>
-                </View>
-
-                <Pressable
-                  disabled={page >= totalPages}
-                  onPress={() => goToPage(page + 1)}
-                  style={({ pressed }) => [
-                    styles.pagerBtn,
-                    page >= totalPages && styles.pagerBtnDisabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pagerBtnText,
-                      page >= totalPages && styles.pagerBtnTextDisabled,
-                    ]}
-                  >
-                    بعدی
-                  </Text>
-                  <Ionicons
-                    name="chevron-back"
-                    size={15}
-                    color={page >= totalPages ? colors.mutedSoft : colors.fg}
-                  />
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager
+              variant="rich"
+              page={page}
+              pageCount={totalPages}
+              onChange={goToPage}
+              infoText={`${toFaDigits(total)} سفارش`}
+            />
           }
           renderItem={({ item }) => {
             const phone = orderCustomerPhone(item);
@@ -492,29 +423,21 @@ export function OrdersScreen() {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(255,45,111,0.28)", "rgba(34,211,238,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name="receipt-outline" size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>
-                {hasFilters
+            <EmptyState
+              icon="receipt-outline"
+              title={
+                hasFilters
                   ? "سفارشی با این مشخصات پیدا نشد"
-                  : "هنوز سفارشی ثبت نشده است"}
-              </Text>
-              <Text style={styles.emptyText}>
-                {hasFilters
+                  : "هنوز سفارشی ثبت نشده است"
+              }
+              text={
+                hasFilters
                   ? "جستجو یا فیلترها را تغییر دهید."
-                  : "سفارش‌های ثبت‌شده فروشگاه اینجا نمایش داده می‌شوند."}
-              </Text>
-              {hasFilters ? (
-                <Pressable style={styles.emptyBtn} onPress={clearFilters}>
-                  <Text style={styles.emptyBtnText}>پاک کردن فیلترها</Text>
-                </Pressable>
-              ) : null}
-            </View>
+                  : "سفارش‌های ثبت‌شده فروشگاه اینجا نمایش داده می‌شوند."
+              }
+              actionLabel={hasFilters ? "پاک کردن فیلترها" : undefined}
+              onAction={hasFilters ? clearFilters : undefined}
+            />
           }
         />
       )}
@@ -526,7 +449,6 @@ const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
     content: { paddingBottom: 110 },
-    pressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
 
     hero: {
       marginHorizontal: spacing.lg,
@@ -605,26 +527,6 @@ const createStyles = (colors: ThemeColors) =>
     heroStatValue: { color: colors.fg, fontSize: 11.5, fontWeight: "800" },
     heroStatLabel: { color: colors.muted, fontSize: 10, fontWeight: "600" },
 
-    toolbar: {
-      flexDirection: "row",
-      gap: spacing.md,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-    },
-    searchBox: {
-      flex: 1,
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      gap: 8,
-      height: 48,
-      backgroundColor: colors.surface2,
-      borderRadius: radius.xl,
-      paddingHorizontal: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    searchInput: { flex: 1, paddingVertical: 0, fontSize: 13.5 },
-
     statusChips: {
       flexDirection: "row-reverse",
       flexWrap: "wrap",
@@ -676,16 +578,6 @@ const createStyles = (colors: ThemeColors) =>
     listTitle: { color: colors.fg, fontSize: 15, fontWeight: "800" },
     listCount: { color: colors.muted, fontSize: 11, fontWeight: "700" },
 
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.xxl,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.md,
-    },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
-
     card: {
       marginHorizontal: spacing.lg,
       marginBottom: spacing.md,
@@ -735,76 +627,4 @@ const createStyles = (colors: ThemeColors) =>
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    actionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 5,
-      paddingVertical: 9,
-      borderRadius: radius.md,
-      borderWidth: 1,
-    },
-    actionText: { fontSize: 11.5, fontWeight: "800" },
-
-    pager: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.sm,
-      marginHorizontal: spacing.lg,
-      marginTop: spacing.xs,
-      marginBottom: spacing.lg,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.sm,
-      borderRadius: radius.xl,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    pagerBtn: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    pagerBtnDisabled: { opacity: 0.5 },
-    pagerBtnText: { color: colors.fg, fontSize: 12, fontWeight: "800" },
-    pagerBtnTextDisabled: { color: colors.mutedSoft },
-    pagerInfo: { flex: 1, alignItems: "center" },
-    pagerTitle: { color: colors.fg, fontSize: 12, fontWeight: "800" },
-    pagerRange: { color: colors.muted, fontSize: 10.5, fontWeight: "600", marginTop: 2 },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.md,
-    },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 20,
-      textAlign: "center",
-      marginTop: 6,
-    },
-    emptyBtn: {
-      marginTop: spacing.md,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: radius.full,
-      backgroundColor: colors.primarySoft,
-      borderWidth: 1,
-      borderColor: "rgba(255,45,111,0.3)",
-    },
-    emptyBtnText: { color: colors.primary, fontSize: 11.5, fontWeight: "800" },
   });

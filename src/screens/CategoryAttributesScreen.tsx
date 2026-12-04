@@ -58,7 +58,6 @@ export function CategoryAttributesScreen({ navigation, route }: Props) {
   const [saving, setSaving] = useState(false);
 
   const form = useForm<FormValues>({
-    defaultValues: { name: "", type: "text", options: "", isRequired: false, sortOrder: "0" },
   });
 
   const load = async () => {
@@ -358,7 +357,7 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: "center",
   },
   overlay: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xxl,
@@ -412,7 +411,4 @@ const createStyles = (colors: ThemeColors) =>
   },
   reqToggleOn: { backgroundColor: colors.accent, borderColor: colors.accent },
   reqText: { color: colors.muted, fontSize: 13, fontWeight: "700" },
-  saveBtn: { borderRadius: radius.xl, overflow: "hidden", ...shadow.tint },
-  saveGradient: { paddingVertical: 15, alignItems: "center", justifyContent: "center" },
-  saveText: { color: "#0b0b12", fontWeight: "800", fontSize: 15 },
 });

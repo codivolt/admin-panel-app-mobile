@@ -378,16 +378,4 @@ const createStyles = (colors: ThemeColors) =>
       backgroundColor: colors.surface,
     },
     cancelText: { color: colors.muted, fontSize: 12.5, fontWeight: "800" },
-    saveBtn: {
-      flex: 2,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 6,
-      paddingVertical: 13,
-      borderRadius: radius.lg,
-      backgroundColor: colors.primary,
-      ...shadow.tint,
-    },
-    saveText: { color: "#0b0b12", fontSize: 12.5, fontWeight: "900" },
   });

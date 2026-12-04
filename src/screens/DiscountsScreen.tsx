@@ -19,6 +19,11 @@ import {
 } from "../api/client";
 import type { Discount, DiscountStats } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { ConfirmDeleteBar } from "../components/ConfirmDeleteBar";
+import { EmptyState } from "../components/EmptyState";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { SearchField } from "../components/SearchField";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -210,22 +215,13 @@ export function DiscountsScreen() {
       </View>
 
       <View style={styles.toolbar}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search" size={18} color={colors.muted} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="جستجوی کد یا توضیحات…"
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="characters"
-            returnKeyType="search"
-          />
-          {search ? (
-            <Pressable hitSlop={10} onPress={() => setSearch("")}>
-              <Ionicons name="close-circle" size={18} color={colors.mutedSoft} />
-            </Pressable>
-          ) : null}
-        </View>
+        <SearchField
+          value={search}
+          onChangeText={setSearch}
+          placeholder="جستجوی کد یا توضیحات…"
+          autoCapitalize="characters"
+          style={{ flex: 1, paddingHorizontal: 0, paddingTop: 0 }}
+        />
         <Pressable
           style={({ pressed }) => [styles.addFab, pressed && styles.pressed]}
           onPress={() => navigation.navigate("DiscountCreate")}
@@ -284,15 +280,7 @@ export function DiscountsScreen() {
       />
 
       {loading && items.length === 0 ? (
-        <View style={styles.skeletons}>
-          {[0, 1, 2].map((index) => (
-            <View key={index} style={styles.skeletonCard}>
-              <View style={[styles.skeletonLine, { width: "40%" }]} />
-              <View style={[styles.skeletonLine, { width: "72%", marginTop: 10 }]} />
-              <View style={[styles.skeletonLine, { width: "55%", marginTop: 10 }]} />
-            </View>
-          ))}
-        </View>
+        <ListSkeleton count={3} lines={["40%", "72%", "55%"]} />
       ) : (
         <FlatList
           ref={listRef}
@@ -310,64 +298,13 @@ export function DiscountsScreen() {
             />
           }
           ListFooterComponent={
-            totalPages > 1 ? (
-              <View style={styles.pager}>
-                <Pressable
-                  disabled={page <= 1}
-                  onPress={() => goToPage(page - 1)}
-                  style={({ pressed }) => [
-                    styles.pagerBtn,
-                    page <= 1 && styles.pagerBtnDisabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Ionicons
-                    name="chevron-forward"
-                    size={15}
-                    color={page <= 1 ? colors.mutedSoft : colors.fg}
-                  />
-                  <Text
-                    style={[
-                      styles.pagerBtnText,
-                      page <= 1 && styles.pagerBtnTextDisabled,
-                    ]}
-                  >
-                    قبلی
-                  </Text>
-                </Pressable>
-
-                <View style={styles.pagerInfo}>
-                  <Text style={styles.pagerTitle}>
-                    صفحه {toFaDigits(page)} از {toFaDigits(totalPages)}
-                  </Text>
-                  <Text style={styles.pagerRange}>{toFaDigits(total)} کد</Text>
-                </View>
-
-                <Pressable
-                  disabled={page >= totalPages}
-                  onPress={() => goToPage(page + 1)}
-                  style={({ pressed }) => [
-                    styles.pagerBtn,
-                    page >= totalPages && styles.pagerBtnDisabled,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.pagerBtnText,
-                      page >= totalPages && styles.pagerBtnTextDisabled,
-                    ]}
-                  >
-                    بعدی
-                  </Text>
-                  <Ionicons
-                    name="chevron-back"
-                    size={15}
-                    color={page >= totalPages ? colors.mutedSoft : colors.fg}
-                  />
-                </Pressable>
-              </View>
-            ) : null
+            <ListPager
+              variant="rich"
+              page={page}
+              pageCount={totalPages}
+              onChange={goToPage}
+              infoText={`${toFaDigits(total)} کد`}
+            />
           }
           renderItem={({ item }) => {
             const meta = DISCOUNT_STATUS_META[item.status] ?? {
@@ -423,38 +360,13 @@ export function DiscountsScreen() {
                 </View>
 
                 {deleteTarget?.id === item.id ? (
-                  <View style={styles.confirmRow}>
-                    <Text style={styles.confirmText}>
-                      کد «{item.code}» برای همیشه حذف می‌شود؟
-                    </Text>
-                    <View style={styles.confirmActions}>
-                      <Pressable
-                        style={[styles.confirmBtn, { backgroundColor: colors.danger }]}
-                        onPress={remove}
-                        disabled={deleting}
-                      >
-                        {deleting ? (
-                          <ActivityIndicator size="small" color="#fff" />
-                        ) : (
-                          <Text style={[styles.confirmBtnText, { color: "#fff" }]}>حذف کد</Text>
-                        )}
-                      </Pressable>
-                      <Pressable
-                        style={[
-                          styles.confirmBtn,
-                          {
-                            backgroundColor: colors.surface2,
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                          },
-                        ]}
-                        onPress={() => setDeleteTarget(null)}
-                        disabled={deleting}
-                      >
-                        <Text style={[styles.confirmBtnText, { color: colors.muted }]}>انصراف</Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                  <ConfirmDeleteBar
+                    message={`کد «${item.code}» برای همیشه حذف می‌شود؟`}
+                    onCancel={() => setDeleteTarget(null)}
+                    onConfirm={remove}
+                    busy={deleting}
+                    confirmLabel="حذف کد"
+                  />
                 ) : (
                                     <View style={styles.actions}>
                     <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("DiscountEdit", { id: item.id })} />
@@ -465,29 +377,22 @@ export function DiscountsScreen() {
             );
           }}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <LinearGradient
-                colors={["rgba(233,160,11,0.3)", "rgba(34,211,238,0.14)"]}
-                style={styles.emptyIcon}
-              >
-                <Ionicons name="pricetag-outline" size={24} color={colors.fg} />
-              </LinearGradient>
-              <Text style={styles.emptyTitle}>
-                {hasFilters
+            <EmptyState
+              icon="pricetag-outline"
+              gradient={["rgba(233,160,11,0.3)", "rgba(34,211,238,0.14)"]}
+              title={
+                hasFilters
                   ? "کدی با این مشخصات پیدا نشد"
-                  : "هنوز کد تخفیفی ساخته نشده است"}
-              </Text>
-              <Text style={styles.emptyText}>
-                {hasFilters
+                  : "هنوز کد تخفیفی ساخته نشده است"
+              }
+              text={
+                hasFilters
                   ? "جستجو یا فیلترها را تغییر دهید."
-                  : "با دکمهٔ + یک کد تخفیف درصدی یا مبلغ ثابت بسازید."}
-              </Text>
-              {hasFilters ? (
-                <Pressable style={styles.emptyBtn} onPress={clearFilters}>
-                  <Text style={styles.emptyBtnText}>پاک کردن فیلترها</Text>
-                </Pressable>
-              ) : null}
-            </View>
+                  : "با دکمهٔ + یک کد تخفیف درصدی یا مبلغ ثابت بسازید."
+              }
+              actionLabel={hasFilters ? "پاک کردن فیلترها" : undefined}
+              onAction={hasFilters ? clearFilters : undefined}
+            />
           }
         />
       )}
@@ -581,19 +486,6 @@ const createStyles = (colors: ThemeColors) =>
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.lg,
     },
-    searchBox: {
-      flex: 1,
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      gap: 8,
-      height: 48,
-      backgroundColor: colors.surface2,
-      borderRadius: radius.xl,
-      paddingHorizontal: 14,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    searchInput: { flex: 1, paddingVertical: 0, fontSize: 13.5 },
     addFab: { borderRadius: radius.lg, overflow: "hidden", ...shadow.tint },
     addFabInner: {
       width: 48,
@@ -631,16 +523,6 @@ const createStyles = (colors: ThemeColors) =>
     },
     listTitle: { color: colors.fg, fontSize: 15, fontWeight: "800" },
     listCount: { color: colors.muted, fontSize: 11, fontWeight: "700" },
-
-    skeletons: { padding: spacing.lg, gap: spacing.md },
-    skeletonCard: {
-      backgroundColor: colors.surface,
-      borderRadius: radius.xxl,
-      borderWidth: 1,
-      borderColor: colors.border,
-      padding: spacing.md,
-    },
-    skeletonLine: { height: 10, borderRadius: 6, backgroundColor: colors.surface2 },
 
     card: {
       marginHorizontal: spacing.lg,
@@ -695,100 +577,4 @@ const createStyles = (colors: ThemeColors) =>
     valueChipText: { color: colors.accent, fontSize: 11, fontWeight: "900" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    actionBtn: {
-      flex: 1,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 5,
-      paddingVertical: 9,
-      borderRadius: radius.md,
-      borderWidth: 1,
-    },
-    actionText: { fontSize: 11.5, fontWeight: "800" },
-
-    pager: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: spacing.sm,
-      marginHorizontal: spacing.lg,
-      marginTop: spacing.xs,
-      marginBottom: spacing.lg,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.sm,
-      borderRadius: radius.xl,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    pagerBtn: {
-      flexDirection: "row-reverse",
-      alignItems: "center",
-      gap: 4,
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-      borderRadius: radius.lg,
-      backgroundColor: colors.surface2,
-      borderWidth: 1,
-      borderColor: colors.border,
-    },
-    pagerBtnDisabled: { opacity: 0.5 },
-    pagerBtnText: { color: colors.fg, fontSize: 12, fontWeight: "800" },
-    pagerBtnTextDisabled: { color: colors.mutedSoft },
-    pagerInfo: { flex: 1, alignItems: "center" },
-    pagerTitle: { color: colors.fg, fontSize: 12, fontWeight: "800" },
-    pagerRange: { color: colors.muted, fontSize: 10.5, fontWeight: "600", marginTop: 2 },
-
-    empty: { alignItems: "center", paddingHorizontal: spacing.xl, paddingVertical: spacing.xxl },
-    emptyIcon: {
-      width: 58,
-      height: 58,
-      borderRadius: 29,
-      alignItems: "center",
-      justifyContent: "center",
-      marginBottom: spacing.md,
-    },
-    emptyTitle: { color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "center" },
-    emptyText: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 20,
-      textAlign: "center",
-      marginTop: 6,
-    },
-    emptyBtn: {
-      marginTop: spacing.md,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
-      borderRadius: radius.full,
-      backgroundColor: colors.primarySoft,
-      borderWidth: 1,
-      borderColor: "rgba(255,45,111,0.3)",
-    },
-    emptyBtnText: { color: colors.primary, fontSize: 11.5, fontWeight: "800" },
-
-    confirmRow: {
-      marginTop: spacing.md,
-      paddingTop: spacing.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-      gap: spacing.sm,
-    },
-    confirmText: {
-      color: colors.fgSoft,
-      fontSize: 11.5,
-      fontWeight: "700",
-      lineHeight: 18,
-      textAlign: "right",
-    },
-    confirmActions: { flexDirection: "row-reverse", gap: spacing.sm },
-    confirmBtn: {
-      flex: 1,
-      alignItems: "center",
-      justifyContent: "center",
-      paddingVertical: 9,
-      borderRadius: radius.md,
-    },
-    confirmBtnText: { fontSize: 11.5, fontWeight: "800" },
   });

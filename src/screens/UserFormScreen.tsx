@@ -17,6 +17,7 @@ import {
 import { createUser, getUser, updateUser } from "../api/client";
 import type { User } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { ToggleRow } from "../components/ToggleRow";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { notifyError, toast } from "../components/Toast";
 import { Text, TextInput } from "../components/Typography";
@@ -160,15 +161,12 @@ export function UserFormScreen() {
             </View>
           </View>
 
-          <Pressable style={styles.toggleRow} onPress={() => setActive((v) => !v)}>
-            <View style={styles.toggleTextWrap}>
-              <Text style={styles.label}>وضعیت حساب</Text>
-              <Text style={styles.toggleSub}>{active ? "این کاربر فعال است" : "این کاربر غیرفعال است"}</Text>
-            </View>
-            <View style={[styles.switch, active && styles.switchOn]}>
-              <View style={[styles.switchKnob, active && { transform: [{ translateX: 20 }] }]} />
-            </View>
-          </Pressable>
+          <ToggleRow
+            label="وضعیت حساب"
+            hint={active ? "این کاربر فعال است" : "این کاربر غیرفعال است"}
+            value={active}
+            onChange={setActive}
+          />
 
           <PrimaryButton label={isEdit ? "ذخیره تغییرات" : "افزودن کاربر"} onPress={save} loading={saving} disabled={saving} style={{ marginTop: spacing.md }} />
         </ScrollView>
@@ -182,7 +180,6 @@ const createStyles = (colors: ThemeColors) =>
     screen: { flex: 1, backgroundColor: colors.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
     content: { padding: spacing.lg, paddingBottom: 120 },
-    pressed: { opacity: 0.85, transform: [{ scale: 0.995 }] },
 
     field: { marginBottom: spacing.md },
     label: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", marginBottom: 6 },
@@ -194,15 +191,4 @@ const createStyles = (colors: ThemeColors) =>
     catChipActive: { backgroundColor: colors.primarySoft, borderColor: "rgba(255,45,111,0.4)" },
     catChipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
     catChipTextActive: { color: colors.primary },
-
-    toggleRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md },
-    toggleTextWrap: { flex: 1 },
-    toggleSub: { color: colors.muted, fontSize: 11.5, marginTop: 2 },
-    switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.surface2, justifyContent: "center", paddingHorizontal: 3 },
-    switchOn: { backgroundColor: colors.primary },
-    switchKnob: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
-
-    primaryWrap: { borderRadius: radius.xl, overflow: "hidden", ...shadow.tint, marginTop: spacing.md },
-    primaryBtn: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 14, paddingHorizontal: spacing.lg },
-    primaryText: { color: "#0b0b12", fontSize: 13.5, fontWeight: "900" },
   });

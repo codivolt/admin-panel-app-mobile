@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getUnreadNotificationCount } from "../api/client";
 
@@ -34,6 +35,7 @@ export function AdminHeader({
   const { colors, isDark, toggle } = useTheme();
   const sidebar = useSidebar();
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
   const [unread, setUnread] = useState(0);
 
@@ -59,6 +61,7 @@ export function AdminHeader({
 
   return (
     <View style={styles.wrap}>
+      <View style={{ height: insets.top, backgroundColor: colors.bg }} />
       <LinearGradient
         colors={[colors.surface, colors.bg]}
         start={{ x: 0, y: 0 }}
