@@ -26,6 +26,7 @@ import { ProductsScreen } from "../screens/ProductsScreen";
 import { ProductFormScreen } from "../screens/ProductFormScreen";
 import { UsersScreen } from "../screens/UsersScreen";
 import { UserFormScreen } from "../screens/UserFormScreen";
+import { UserDetailScreen } from "../screens/UserDetailScreen";
 import { AuditLogsScreen } from "../screens/AuditLogsScreen";
 import { PermissionsScreen } from "../screens/PermissionsScreen";
 import { PermissionFormScreen } from "../screens/PermissionFormScreen";
@@ -75,6 +76,7 @@ export function RootNavigator() {
       <Stack.Screen name="ArticleEdit" component={ArticleFormScreen} options={{ title: "ویرایش مقاله" }} />
       <Stack.Screen name="UserCreate" component={UserFormScreen} options={{ title: "کاربر جدید" }} />
       <Stack.Screen name="UserEdit" component={UserFormScreen} options={{ title: "ویرایش کاربر" }} />
+      <Stack.Screen name="UserDetail" component={UserDetailScreen} options={{ title: "جزئیات کاربر" }} />
       <Stack.Screen name="ProductCreate" component={ProductFormScreen} options={{ title: "محصول جدید" }} />
       <Stack.Screen name="ProductEdit" component={ProductFormScreen} options={{ title: "ویرایش محصول" }} />
     </Stack.Navigator>

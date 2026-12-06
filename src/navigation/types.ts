@@ -31,6 +31,7 @@ export type RootStackParamList = {
   ArticleEdit: { id: string };
   UserCreate: undefined;
   UserEdit: { id: string };
+  UserDetail: { id: string };
 };
 
 export type TabParamList = RootStackParamList;

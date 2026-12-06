@@ -243,6 +243,7 @@ export const toggleUserActive = (id: string, isActive: boolean) =>
 export const createUser = (data: any) => api<any>(`/users`, { method: "POST", body: JSON.stringify(data) });
 export const updateUser = (id: string, data: any) => api<any>(`/users/${id}`, { method: "PUT", body: JSON.stringify(data) });
 export const getUser = (id: string) => api<any>(`/users/${id}`);
+export const getUserAddresses = (id: string) => api<any[]>(`/users/${id}/addresses`);
 
 // Brands
 export const getBrands = (page = 1, limit = 50, search = "") =>

@@ -219,3 +219,19 @@ export interface Role { id?: string; name: string; permissions?: string[]; }
 export interface AuditLog { id: string; action: string; entity?: string; createdAt?: string; user?: { firstName?: string; lastName?: string } | null; }
 export interface ReferralTier { id: string; name: string; minPoints?: number; reward?: number; isActive?: boolean; }
 export interface FeaturedProduct { id: string; product?: { name: string } | null; productId?: string; }
+
+export interface Address {
+  id: string;
+  title?: string | null;
+  fullName?: string | null;
+  recipientName?: string | null;
+  phone?: string | null;
+  province?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  address?: string | null;
+  addressLine?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  isDefault?: boolean;
+}

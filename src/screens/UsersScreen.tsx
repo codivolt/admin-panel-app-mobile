@@ -266,6 +266,7 @@ export function UsersScreen() {
                 </View>
 
                 <View style={styles.actions}>
+                  <ListActionButton icon="eye-outline" label="جزئیات" tone="info" onPress={() => navigation.navigate("UserDetail", { id: item.id })} />
                   <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("UserEdit", { id: item.id })} />
                   <ListActionButton icon={item.isActive ? "ban" : "checkmark"} label={item.isActive ? "غیرفعال" : "فعال"} tone={item.isActive ? "danger" : "success"} onPress={() => toggle(item)} loading={busy} disabled={busy} />
                 </View>
