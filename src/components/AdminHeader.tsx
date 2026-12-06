@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { AppState, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { getUnreadNotificationCount } from "../api/client";
@@ -26,6 +26,10 @@ interface AdminHeaderProps {
   showBack?: boolean;
 }
 
+/** Unread-count poll cadence and the ceiling for exponential backoff. */
+const POLL_INTERVAL = 45_000;
+const MAX_BACKOFF = 5 * 60_000;
+
 export function AdminHeader({
   title,
   subtitle,
@@ -35,29 +39,72 @@ export function AdminHeader({
   const { colors, isDark, toggle } = useTheme();
   const sidebar = useSidebar();
   const navigation = useNavigation<any>();
+  const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
   const [unread, setUnread] = useState(0);
 
+  // Poll the unread count only while the header is focused and the app is in
+  // the foreground. 401/403 stop the poll entirely and repeated failures back
+  // off instead of hammering the API (and the toast) every 45 seconds.
   useEffect(() => {
-    let mounted = true;
-    const load = async () => {
+    if (!isFocused) return;
+
+    let cancelled = false;
+    let stopped = false;
+    let backgrounded = AppState.currentState !== "active";
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const schedule = () => {
+      if (cancelled || stopped) return;
+      if (timer) clearTimeout(timer);
+      const delay =
+        failures > 0
+          ? Math.min(POLL_INTERVAL * 2 ** Math.min(failures, 3), MAX_BACKOFF)
+          : POLL_INTERVAL;
+      timer = setTimeout(tick, delay);
+    };
+
+    const tick = async () => {
+      if (cancelled || stopped || backgrounded) return;
       try {
-        const count = await getUnreadNotificationCount();
-        if (mounted) setUnread(count);
-      } catch {
-        // ignore; the bell just shows no badge
+        const count = await getUnreadNotificationCount(true);
+        if (cancelled) return;
+        failures = 0;
+        setUnread(count);
+      } catch (error) {
+        if (cancelled) return;
+        const status = (error as { status?: number }).status;
+        if (status === 401 || status === 403) {
+          // Session/permission problem: the app handles it elsewhere; do not
+          // keep polling or toast in the background.
+          stopped = true;
+          return;
+        }
+        failures += 1;
       }
+      schedule();
     };
-    load();
-    const interval = setInterval(load, 45_000);
-    const unsubscribe = navigation.addListener?.("focus", load);
+
+    void tick();
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      backgrounded = state !== "active";
+      if (backgrounded) {
+        if (timer) clearTimeout(timer);
+        timer = undefined;
+      } else if (!cancelled && !stopped) {
+        void tick();
+      }
+    });
+
     return () => {
-      mounted = false;
-      clearInterval(interval);
-      unsubscribe?.();
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      subscription.remove();
     };
-  }, [navigation]);
+  }, [isFocused]);
 
   return (
     <View style={styles.wrap}>

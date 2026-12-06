@@ -34,10 +34,12 @@ const isFormData = (body: unknown): body is FormData =>
   typeof FormData !== "undefined" && body instanceof FormData;
 
 /** Reports the failure as a toast and returns the error to throw. */
-function apiError(message: string): Error {
-  toast.error(message);
+function apiError(message: string, status?: number, silent = false): Error {
+  if (!silent) toast.error(message);
   const error = new Error(message);
-  (error as { toasted?: boolean }).toasted = true;
+  const meta = error as { toasted?: boolean; status?: number };
+  meta.toasted = !silent;
+  if (status != null) meta.status = status;
   return error;
 }
 
@@ -55,9 +57,18 @@ function errorMessage(text: string, status: number): string {
   return `درخواست ناموفق (HTTP ${status})`;
 }
 
+export interface ApiOptions {
+  /**
+   * Skips the automatic error toast. Used by background polling, which must not
+   * spam the user on repeated failures.
+   */
+  silent?: boolean;
+}
+
 export async function api<T>(
   path: string,
   options: RequestInit = {},
+  apiOptions: ApiOptions = {},
 ): Promise<T> {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
   const formData = isFormData(options.body);
@@ -75,18 +86,30 @@ export async function api<T>(
       },
     });
   } catch {
-    throw apiError("اتصال به سرور برقرار نشد؛ اتصال اینترنت را بررسی کنید.");
+    throw apiError(
+      "اتصال به سرور برقرار نشد؛ اتصال اینترنت را بررسی کنید.",
+      undefined,
+      apiOptions.silent,
+    );
   }
 
   const text = await response.text();
 
   if (response.status === 401) {
     unauthorizedHandler?.();
-    throw apiError("نشست شما منقضی شده است؛ لطفاً دوباره وارد شوید.");
+    throw apiError(
+      "نشست شما منقضی شده است؛ لطفاً دوباره وارد شوید.",
+      401,
+      apiOptions.silent,
+    );
   }
 
   if (!response.ok) {
-    throw apiError(errorMessage(text, response.status));
+    throw apiError(
+      errorMessage(text, response.status),
+      response.status,
+      apiOptions.silent,
+    );
   }
 
   return (text ? JSON.parse(text) : undefined) as T;
@@ -385,9 +408,11 @@ export const updatePaymentAccount = (
   });
 // Notifications
 export const getNotifications = () => api<Notification[]>(`/notifications`);
-export const getUnreadNotificationCount = async () => {
+export const getUnreadNotificationCount = async (silent = false) => {
   const result = await api<number | { count?: number }>(
     `/notifications/unread-count`,
+    {},
+    { silent },
   );
   if (typeof result === "number") return result;
   return Number(result?.count ?? 0);
