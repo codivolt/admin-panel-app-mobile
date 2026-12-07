@@ -4,7 +4,6 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
 } from "../api/client";
 import type { CategoryAttribute, CategoryAttributeType } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { BottomSheetModal } from "../components/BottomSheetModal";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { Badge } from "../components/Badge";
 import { notifyError, toast } from "../components/Toast";
@@ -205,19 +205,26 @@ export function CategoryAttributesScreen({ navigation, route }: Props) {
         </ScrollView>
       )}
 
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.overlay}>
-          <Pressable style={styles.backdrop} onPress={() => setModalVisible(false)} />
-          <View style={styles.sheet}>
-            <View style={styles.handle} />
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>{editing ? "ویرایش ویژگی" : "افزودن ویژگی"}</Text>
-              <Pressable onPress={() => setModalVisible(false)}>
-                <Ionicons name="close" size={20} color={colors.muted} />
-              </Pressable>
-            </View>
-
-            <Controller
+      <BottomSheetModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        title={editing ? "ویرایش ویژگی" : "افزودن ویژگی"}
+        subtitle={
+          editing
+            ? "مشخصات ویژگی را به‌روز کنید"
+            : "ویژگی جدید را برای این دسته‌بندی تعریف کنید"
+        }
+        icon="options-outline"
+        footer={
+          <PrimaryButton
+            label="ذخیره"
+            onPress={onSubmit}
+            loading={saving}
+            disabled={saving}
+          />
+        }
+      >
+        <Controller
               control={form.control}
               name="name"
               rules={{ required: "نام ویژگی الزامی است" }}
@@ -305,10 +312,7 @@ export function CategoryAttributesScreen({ navigation, route }: Props) {
               />
             </View>
 
-            <PrimaryButton label="ذخیره" onPress={onSubmit} loading={saving} disabled={saving} style={{ flex: 1 }} />
-          </View>
-        </View>
-      </Modal>
+      </BottomSheetModal>
     </View>
   );
 }
@@ -356,24 +360,6 @@ const createStyles = (colors: ThemeColors) =>
     alignItems: "center",
     justifyContent: "center",
   },
-  overlay: { flex: 1, justifyContent: "flex-end" },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
-  sheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.xxl,
-    borderTopRightRadius: radius.xxl,
-    padding: spacing.lg,
-  },
-  handle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-    alignSelf: "center",
-    marginBottom: spacing.md,
-  },
-  sheetHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-  sheetTitle: { fontSize: 18, fontWeight: "800" },
   field: { marginBottom: spacing.md },
   inputWrap: {
     backgroundColor: colors.surface2,

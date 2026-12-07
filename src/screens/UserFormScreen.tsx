@@ -1,8 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,48 +9,54 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   View,
 } from "react-native";
 
 import { createUser, getUser, updateUser } from "../api/client";
-import type { User } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
-import { ToggleRow } from "../components/ToggleRow";
 import { PrimaryButton } from "../components/PrimaryButton";
+import { ToggleRow } from "../components/ToggleRow";
 import { notifyError, toast } from "../components/Toast";
 import { Text, TextInput } from "../components/Typography";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import type { RootStackParamList } from "../navigation/types";
 import { radius, shadow, spacing, type ThemeColors } from "../theme";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-const ROLES = [
+const ALL_ROLES = [
   { key: "customer", label: "مشتری" },
+  { key: "courier", label: "پیک" },
   { key: "admin", label: "مدیر" },
-];
+  { key: "super_admin", label: "مدیر ارشد" },
+] as const;
+
+const PRIVILEGED_ROLES = ["admin", "super_admin"];
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^(?:\+98|0098|98|0)?9\d{9}$/;
 
 export function UserFormScreen() {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
+  const { user: currentUser } = useAuth();
   const styles = createStyles(colors);
   const params = useRoute().params as { id?: string } | undefined;
   const id = params?.id;
   const isEdit = !!id;
+  const isSuperAdmin = currentUser?.role === "super_admin";
 
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("customer");
+  const [loadedRole, setLoadedRole] = useState<string>("customer");
   const [active, setActive] = useState(true);
 
-  // getUser not in client; fetch via getUsers? We'll add simple by calling getUsers? 
-  // Actually client has no getUser. Use admin users list? We'll implement fetch by getUsers pages? 
-  // Instead, add getUser to client? We'll call getUsers and find. But simpler: add getUser endpoint.
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
@@ -60,8 +65,10 @@ export function UserFormScreen() {
         if (found) {
           setFirstName(found.firstName ?? "");
           setLastName(found.lastName ?? "");
+          setEmail(found.email ?? "");
           setPhone(found.phone ?? "");
           setRole(found.role ?? "customer");
+          setLoadedRole(found.role ?? "customer");
           setActive(found.isActive ?? true);
         }
       } catch (e) {
@@ -72,23 +79,65 @@ export function UserFormScreen() {
     })();
   }, [id, isEdit]);
 
+  const targetIsPrivileged =
+    isEdit && PRIVILEGED_ROLES.includes(loadedRole);
+  const isSelf = isEdit && id === currentUser?.id;
+  const canManageTarget = !isEdit || isSuperAdmin || isSelf || !targetIsPrivileged;
+
+  const roleOptions = useMemo(
+    () =>
+      ALL_ROLES.filter(
+        (item) =>
+          isSuperAdmin ||
+          (item.key !== "admin" && item.key !== "super_admin"),
+      ),
+    [isSuperAdmin],
+  );
+
   const save = async () => {
-    if (!phone.trim()) {
-      toast.error("شماره موبایل را وارد کنید");
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!isEdit) {
+      if (!trimmedEmail) {
+        toast.error("ایمیل را وارد کنید");
+        return;
+      }
+      if (!EMAIL_PATTERN.test(trimmedEmail)) {
+        toast.error("ایمیل معتبر نیست");
+        return;
+      }
+      if (password.length < 6) {
+        toast.error("رمز عبور باید حداقل ۶ کاراکتر باشد");
+        return;
+      }
+    } else if (password.trim() && password.trim().length < 6) {
+      toast.error("رمز عبور باید حداقل ۶ کاراکتر باشد");
       return;
     }
+
+    if (trimmedPhone && !PHONE_PATTERN.test(trimmedPhone)) {
+      toast.error("شماره موبایل معتبر نیست");
+      return;
+    }
+
     setSaving(true);
     try {
-      const data: any = {
+      const data: Record<string, unknown> = {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phone: phone.trim(),
-        role,
         isActive: active,
       };
+      if (trimmedPhone) data.phone = trimmedPhone;
+      if (isSuperAdmin || !targetIsPrivileged) data.role = role;
       if (password.trim()) data.password = password.trim();
-      if (isEdit && id) await updateUser(id, data);
-      else await createUser(data);
+
+      if (isEdit && id) {
+        await updateUser(id, data);
+      } else {
+        data.email = trimmedEmail;
+        await createUser(data);
+      }
       toast.success(isEdit ? "کاربر به‌روزرسانی شد" : "کاربر ساخته شد");
       navigation.goBack();
     } catch (e) {
@@ -104,6 +153,24 @@ export function UserFormScreen() {
         <AdminHeader title={isEdit ? "ویرایش کاربر" : "کاربر جدید"} subtitle="در حال بارگذاری" icon="people" showBack />
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} size="large" />
+        </View>
+      </View>
+    );
+  }
+
+  if (!canManageTarget) {
+    return (
+      <View style={styles.screen}>
+        <AdminHeader title="ویرایش کاربر" subtitle="دسترسی محدود" icon="lock-closed" showBack />
+        <View style={styles.center}>
+          <View style={styles.blockedCard}>
+            <Ionicons name="shield-outline" size={30} color={colors.warning} />
+            <Text style={styles.blockedTitle}>دسترسی لازم را ندارید</Text>
+            <Text style={styles.blockedText}>
+              این حساب دارای نقش مدیریتی است و فقط مدیر ارشد می‌تواند آن را
+              ویرایش کند.
+            </Text>
+          </View>
         </View>
       </View>
     );
@@ -130,6 +197,26 @@ export function UserFormScreen() {
           </View>
 
           <View style={styles.field}>
+            <Text style={styles.label}>ایمیل {isEdit ? "" : "*"}</Text>
+            {isEdit ? (
+              <View style={[styles.inputWrap, styles.readonlyWrap]}>
+                <Text style={styles.readonlyText}>{email || "—"}</Text>
+              </View>
+            ) : (
+              <View style={styles.inputWrap}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="name@example.com"
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                />
+              </View>
+            )}
+          </View>
+
+          <View style={styles.field}>
             <Text style={styles.label}>شماره موبایل</Text>
             <View style={styles.inputWrap}>
               <TextInput style={styles.input} placeholder="09..." value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
@@ -137,16 +224,24 @@ export function UserFormScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>رمز عبور {isEdit ? "(خالی = بدون تغییر)" : ""}</Text>
+            <Text style={styles.label}>
+              رمز عبور {isEdit ? "(خالی = بدون تغییر)" : "*"}
+            </Text>
             <View style={styles.inputWrap}>
-              <TextInput style={styles.input} placeholder="رمز عبور" value={password} onChangeText={setPassword} secureTextEntry />
+              <TextInput
+                style={styles.input}
+                placeholder={isEdit ? "رمز عبور جدید" : "حداقل ۶ کاراکتر"}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+              />
             </View>
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>نقش</Text>
             <View style={styles.chipsRow}>
-              {ROLES.map((r) => {
+              {roleOptions.map((r) => {
                 const activeRole = role === r.key;
                 return (
                   <Pressable
@@ -159,6 +254,18 @@ export function UserFormScreen() {
                 );
               })}
             </View>
+            {targetIsPrivileged && !isSuperAdmin ? (
+              <Text style={styles.hint}>
+                نقش فعلی این کاربر «
+                {ALL_ROLES.find((item) => item.key === loadedRole)?.label ??
+                  loadedRole}
+                » است و فقط مدیر ارشد می‌تواند آن را تغییر دهد.
+              </Text>
+            ) : !isSuperAdmin ? (
+              <Text style={styles.hint}>
+                فقط مدیر ارشد می‌تواند نقش مدیریتی تعیین کند.
+              </Text>
+            ) : null}
           </View>
 
           <ToggleRow
@@ -178,17 +285,33 @@ export function UserFormScreen() {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
-    center: { flex: 1, alignItems: "center", justifyContent: "center" },
+    center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.lg },
     content: { padding: spacing.lg, paddingBottom: 120 },
 
     field: { marginBottom: spacing.md },
     label: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", marginBottom: 6 },
     inputWrap: { backgroundColor: colors.surface2, borderRadius: radius.xl, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border },
     input: { paddingVertical: 13, fontSize: 13.5, color: colors.fg },
+    readonlyWrap: { paddingVertical: 13 },
+    readonlyText: { color: colors.muted, fontSize: 13.5 },
+    hint: { color: colors.muted, fontSize: 10.5, marginTop: 6 },
 
-    chipsRow: { flexDirection: "row", gap: spacing.sm },
+    chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
     catChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     catChipActive: { backgroundColor: colors.primarySoft, borderColor: "rgba(255,45,111,0.4)" },
     catChipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
     catChipTextActive: { color: colors.primary },
+
+    blockedCard: {
+      alignItems: "center",
+      gap: spacing.sm,
+      padding: spacing.lg,
+      borderRadius: radius.xxl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      ...shadow.card,
+    },
+    blockedTitle: { color: colors.fg, fontSize: 14, fontWeight: "800" },
+    blockedText: { color: colors.muted, fontSize: 12, lineHeight: 19, textAlign: "center" },
   });

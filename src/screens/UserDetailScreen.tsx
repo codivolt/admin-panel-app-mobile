@@ -13,6 +13,13 @@ import { radius, shadow, spacing, type ThemeColors } from "../theme";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
+const ROLE_LABELS: Record<string, string> = {
+  customer: "مشتری",
+  courier: "پیک",
+  admin: "مدیر",
+  super_admin: "مدیر ارشد",
+};
+
 export function UserDetailScreen() {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
@@ -62,7 +69,7 @@ export function UserDetailScreen() {
           <Text style={styles.row}>نام: {name}</Text>
           <Text style={styles.row}>تلفن: {user?.phone ?? "—"}</Text>
           <Text style={styles.row}>ایمیل: {user?.email ?? "—"}</Text>
-          <Text style={styles.row}>نقش: {user?.role ?? "—"}</Text>
+          <Text style={styles.row}>نقش: {user?.role ? ROLE_LABELS[user.role] ?? user.role : "—"}</Text>
         </View>
 
         <View style={styles.card}>

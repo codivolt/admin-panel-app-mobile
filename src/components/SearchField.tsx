@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme } from "../context/ThemeContext";
@@ -26,21 +26,31 @@ export function SearchField({
   style,
 }: Props) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={[styles.toolbar, style]}>
       <View
         style={[
           styles.box,
-          { backgroundColor: colors.surface2, borderColor: colors.border },
+          {
+            backgroundColor: colors.surface2,
+            borderColor: focused ? colors.primary : colors.border,
+          },
         ]}
       >
-        <Ionicons name="search" size={18} color={colors.muted} />
+        <Ionicons
+          name="search"
+          size={18}
+          color={focused ? colors.primary : colors.muted}
+        />
         <TextInput
           style={[styles.input, { color: colors.fg }]}
           placeholder={placeholder}
           value={value}
           onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           returnKeyType="search"
           autoCapitalize={autoCapitalize}
           onSubmitEditing={onSubmit}

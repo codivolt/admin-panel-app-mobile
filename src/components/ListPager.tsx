@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -75,6 +76,17 @@ export function ListPager({
               {infoText}
             </Text>
           ) : null}
+          <View style={[styles.track, { backgroundColor: colors.border }]}>
+            <LinearGradient
+              colors={[colors.primary, colors.accent]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={[
+                styles.fill,
+                { width: `${Math.round((page / pageCount) * 100)}%` },
+              ]}
+            />
+          </View>
         </View>
 
         <Pressable
@@ -187,5 +199,13 @@ const styles = StyleSheet.create({
   info: { flex: 1, alignItems: "center" },
   title: { fontSize: 12, fontWeight: "800" },
   infoText: { fontSize: 10.5, fontWeight: "600", marginTop: 2 },
+  track: {
+    width: "72%",
+    height: 4,
+    borderRadius: radius.full,
+    overflow: "hidden",
+    marginTop: 6,
+  },
+  fill: { height: "100%", borderRadius: radius.full },
   disabled: { opacity: 0.5 },
 });

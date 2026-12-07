@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { createReferralTier, deleteReferralTier, getReferralTiers, updateReferralTier } from "../api/client";
 import type { ReferralTier } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { BottomSheetModal } from "../components/BottomSheetModal";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { ListActionButton } from "../components/ListActionButton";
 import { IconBadge } from "../components/IconBadge";
@@ -90,27 +91,36 @@ export function ReferralScreen() {
         </>
       )}
 
-      <Modal visible={modal} transparent animationType="slide" onRequestClose={() => setModal(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.sheet}>
-            <Text style={styles.modalTitle}>{editing ? "ویرایش سطح" : "سطح جدید"}</Text>
-            <Text style={styles.label}>نام</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="نام سطح" placeholderTextColor={colors.muted} />
-            <Text style={styles.label}>حداقل امتیاز</Text>
-            <TextInput style={styles.input} value={minPoints} onChangeText={setMinPoints} placeholder="0" placeholderTextColor={colors.muted} keyboardType="numeric" />
-            <Text style={styles.label}>پاداش</Text>
-            <TextInput style={styles.input} value={reward} onChangeText={setReward} placeholder="0" placeholderTextColor={colors.muted} keyboardType="numeric" />
-            <View style={styles.switchRow}>
-              <Text style={styles.label}>فعال</Text>
-              <Switch value={active} onValueChange={setActive} trackColor={{ true: colors.primary }} />
-            </View>
-            <View style={styles.modalActions}>
-              <Pressable style={styles.cancelBtn} onPress={() => setModal(false)}><Text style={styles.cancelText}>انصراف</Text></Pressable>
-              <PrimaryButton label="ذخیره" onPress={save} loading={saving} disabled={saving} style={{ flex: 2 }} />
-            </View>
+      <BottomSheetModal
+        visible={modal}
+        onClose={() => setModal(false)}
+        title={editing ? "ویرایش سطح" : "سطح جدید"}
+        subtitle={
+          editing
+            ? "نام، امتیاز و پاداش سطح را به‌روز کنید"
+            : "سطح جدید باشگاه مشتریان را تعریف کنید"
+        }
+        icon="trophy-outline"
+        footer={
+          <View style={styles.modalActions}>
+            <Pressable style={styles.cancelBtn} onPress={() => setModal(false)}>
+              <Text style={styles.cancelText}>انصراف</Text>
+            </Pressable>
+            <PrimaryButton label="ذخیره" onPress={save} loading={saving} disabled={saving} style={{ flex: 2 }} />
           </View>
+        }
+      >
+        <Text style={styles.label}>نام</Text>
+        <TextInput style={styles.input} value={name} onChangeText={setName} placeholder="نام سطح" placeholderTextColor={colors.muted} />
+        <Text style={styles.label}>حداقل امتیاز</Text>
+        <TextInput style={styles.input} value={minPoints} onChangeText={setMinPoints} placeholder="0" placeholderTextColor={colors.muted} keyboardType="numeric" />
+        <Text style={styles.label}>پاداش</Text>
+        <TextInput style={styles.input} value={reward} onChangeText={setReward} placeholder="0" placeholderTextColor={colors.muted} keyboardType="numeric" />
+        <View style={styles.switchRow}>
+          <Text style={styles.label}>فعال</Text>
+          <Switch value={active} onValueChange={setActive} trackColor={{ true: colors.primary }} />
         </View>
-      </Modal>
+      </BottomSheetModal>
     </View>
   );
 }
@@ -124,13 +134,10 @@ const styles = StyleSheet.create({
   card: { flexDirection: "row", alignItems: "center", borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, gap: spacing.md, ...shadow.card },
   name: { fontSize: 15, fontWeight: "700" },
   sub: { color: colors.muted, fontSize: 12, marginTop: 2 },
-  overlay: { flex: 1, justifyContent: "flex-end" },
-  sheet: { borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.lg, gap: spacing.sm },
-  modalTitle: { fontSize: 18, fontWeight: "800", marginBottom: spacing.sm },
   label: { color: colors.muted, fontSize: 12, marginTop: spacing.sm },
   input: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, color: colors.fg, fontFamily: "Vazirmatn_400Regular", textAlign: "right", writingDirection: "rtl" },
   switchRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.sm },
-  modalActions: { flexDirection: "row", gap: spacing.md, marginTop: spacing.md },
+  modalActions: { flexDirection: "row", gap: spacing.md },
   cancelBtn: { flex: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: spacing.md, alignItems: "center" },
   cancelText: { color: colors.muted, fontWeight: "700" },
 });

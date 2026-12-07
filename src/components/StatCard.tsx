@@ -15,6 +15,14 @@ interface StatCardProps {
   hint?: string;
 }
 
+const withAlpha = (hex: string, alpha: number) => {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+};
+
 export function StatCard({
   label,
   value,
@@ -36,6 +44,12 @@ export function StatCard({
   return (
     <View style={styles.card}>
       <LinearGradient
+        colors={[withAlpha(c.fg, 0.16), withAlpha(c.fg, 0)]}
+        start={{ x: 1, y: 0 }}
+        end={{ x: 0.2, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
         colors={[c.fg, c.fg]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
@@ -44,13 +58,25 @@ export function StatCard({
       <View style={[styles.deco, { backgroundColor: c.bg }]} />
 
       <View style={styles.top}>
-        <View style={[styles.iconBox, { backgroundColor: c.bg }]}>
-          <Ionicons name={icon} size={20} color={c.fg} />
-        </View>
+        <LinearGradient
+          colors={[c.fg, withAlpha(c.fg, 0.68)]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.iconBox}
+        >
+          <Ionicons name={icon} size={19} color="#ffffff" />
+        </LinearGradient>
         <Text style={styles.label}>{label}</Text>
       </View>
 
-      <Text style={styles.value}>{value}</Text>
+      <Text
+        style={styles.value}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.55}
+      >
+        {value}
+      </Text>
       {hint ? (
         <View style={styles.hintRow}>
           <View style={[styles.hintDot, { backgroundColor: c.fg }]} />
@@ -95,12 +121,16 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: spacing.md,
     },
     iconBox: {
-      width: 42,
-      height: 42,
+      width: 40,
+      height: 40,
       borderRadius: radius.lg,
-      backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
+      shadowColor: "#000",
+      shadowOpacity: 0.2,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 3,
     },
     label: {
       flex: 1,

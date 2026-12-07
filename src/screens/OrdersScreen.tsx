@@ -200,6 +200,10 @@ export function OrdersScreen() {
   };
 
   const hasFilters = !!status || !!payment || !!search;
+  const receiptPendingCount = orders.filter(
+    (order) =>
+      !!order.receiptImageUrl && (order.paymentStatus ?? "unpaid") !== "paid",
+  ).length;
   const heroStats = [
     {
       label: "پرداخت‌شده",
@@ -207,9 +211,14 @@ export function OrdersScreen() {
       color: colors.success,
     },
     {
-      label: "در انتظار",
+      label: "در انتظار پردازش",
       value: toFaDigits(summary?.pendingOrders ?? 0),
       color: colors.warning,
+    },
+    {
+      label: "فیش در انتظار",
+      value: toFaDigits(receiptPendingCount),
+      color: colors.accent,
     },
     {
       label: "درآمد ۳۰ روز",
@@ -387,6 +396,9 @@ export function OrdersScreen() {
                       label={PAYMENT_STATUS_LABELS[paymentStatus] ?? paymentStatus}
                       color={PAYMENT_STATUS_BADGE[paymentStatus] ?? "muted"}
                     />
+                    {paymentStatus !== "paid" && item.receiptImageUrl ? (
+                      <Badge label="فیش در انتظار" color="warning" />
+                    ) : null}
                   </View>
                 </View>
 

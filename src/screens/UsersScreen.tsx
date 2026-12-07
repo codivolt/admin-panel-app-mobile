@@ -23,12 +23,20 @@ import { PrimaryButton } from "../components/PrimaryButton";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
 import { Text, TextInput } from "../components/Typography";
+import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import type { RootStackParamList } from "../navigation/types";
 import { radius, shadow, spacing, type ThemeColors } from "../theme";
 import { toFaDigits } from "../utils/format";
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+const ROLE_LABELS: Record<string, string> = {
+  customer: "مشتری",
+  courier: "پیک",
+  admin: "مدیر",
+  super_admin: "مدیر ارشد",
+};
 
 const AVATAR_GRADIENTS: readonly (readonly [string, string])[] = [
   ["#FF2D6F", "#FF8A3D"],
@@ -48,8 +56,17 @@ const PAGE_SIZE = 20;
 
 export function UsersScreen() {
   const { colors } = useTheme();
+  const { user: currentUser } = useAuth();
   const styles = createStyles(colors);
   const navigation = useNavigation<Nav>();
+
+  const isSuperAdmin = currentUser?.role === "super_admin";
+  const canManage = (target: User) =>
+    isSuperAdmin ||
+    target.id === currentUser?.id ||
+    !target.role ||
+    target.role === "customer" ||
+    target.role === "courier";
 
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
@@ -258,7 +275,9 @@ export function UsersScreen() {
                       {item.role ? (
                         <View style={styles.metaChip}>
                           <Ionicons name="shield-outline" size={11} color={colors.secondary} />
-                          <Text style={styles.metaText}>{item.role === "admin" ? "مدیر" : "مشتری"}</Text>
+                          <Text style={styles.metaText}>
+                            {ROLE_LABELS[item.role] ?? item.role}
+                          </Text>
                         </View>
                       ) : null}
                     </View>
@@ -267,8 +286,17 @@ export function UsersScreen() {
 
                 <View style={styles.actions}>
                   <ListActionButton icon="eye-outline" label="جزئیات" tone="info" onPress={() => navigation.navigate("UserDetail", { id: item.id })} />
-                  <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("UserEdit", { id: item.id })} />
-                  <ListActionButton icon={item.isActive ? "ban" : "checkmark"} label={item.isActive ? "غیرفعال" : "فعال"} tone={item.isActive ? "danger" : "success"} onPress={() => toggle(item)} loading={busy} disabled={busy} />
+                  {canManage(item) ? (
+                    <>
+                      <ListActionButton icon="create-outline" label="ویرایش" tone="secondary" onPress={() => navigation.navigate("UserEdit", { id: item.id })} />
+                      <ListActionButton icon={item.isActive ? "ban" : "checkmark"} label={item.isActive ? "غیرفعال" : "فعال"} tone={item.isActive ? "danger" : "success"} onPress={() => toggle(item)} loading={busy} disabled={busy} />
+                    </>
+                  ) : (
+                    <View style={styles.lockedChip}>
+                      <Ionicons name="lock-closed-outline" size={12} color={colors.muted} />
+                      <Text style={styles.lockedText}>فقط مدیر ارشد</Text>
+                    </View>
+                  )}
                 </View>
               </View>
             );
@@ -345,4 +373,16 @@ const createStyles = (colors: ThemeColors) =>
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
+    lockedChip: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 8,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    lockedText: { color: colors.muted, fontSize: 10.5, fontWeight: "700" },
   });

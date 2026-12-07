@@ -116,6 +116,7 @@ export function AdminHeader({
         style={StyleSheet.absoluteFill}
       />
       <View style={[styles.deco, { backgroundColor: colors.primarySoft }]} />
+      <View style={[styles.decoAlt, { backgroundColor: colors.secondarySoft }]} />
       <LinearGradient
         colors={splashGradient}
         start={{ x: 0, y: 0 }}
@@ -161,9 +162,16 @@ export function AdminHeader({
         </View>
 
         <View style={styles.titleRow}>
-          <View style={styles.pageIcon}>
-            <Ionicons name={icon} size={26} color={colors.primary} />
-          </View>
+          <LinearGradient
+            colors={[colors.primary, colors.primary600]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.pageIcon}
+          >
+            <View style={styles.pageIconInner}>
+              <Ionicons name={icon} size={23} color="#ffffff" />
+            </View>
+          </LinearGradient>
           <View style={styles.titleWrap}>
             <Text display style={styles.title}>
               {title}
@@ -193,6 +201,15 @@ const createStyles = (colors: ThemeColors) =>
       borderRadius: 60,
       opacity: 0.6,
     },
+    decoAlt: {
+      position: "absolute",
+      bottom: -60,
+      right: -40,
+      width: 140,
+      height: 140,
+      borderRadius: 70,
+      opacity: 0.5,
+    },
     splash: {
       height: 2.5,
     },
@@ -220,9 +237,15 @@ const createStyles = (colors: ThemeColors) =>
       flexShrink: 1,
     },
     pageIcon: {
-      borderRadius: radius.lg,
-      overflow: "hidden",
+      width: 46,
+      height: 46,
+      borderRadius: radius.xl,
       flexShrink: 0,
+      shadowColor: colors.primary,
+      shadowOpacity: 0.35,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 5,
     },
     pageIconInner: {
       width: 46,
@@ -255,7 +278,9 @@ const createStyles = (colors: ThemeColors) =>
       width: 38,
       height: 38,
       borderRadius: radius.lg,
-      backgroundColor: "transparent",
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.border,
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,

@@ -80,16 +80,37 @@ export function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.brandBlock}>
-          <Image
-            source={require("../../assets/rollchi-logo.webp")}
-            style={styles.logoImage}
-            resizeMode="contain"
-          />
+          <LinearGradient
+            colors={[colors.primary, colors.accent]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.logoRing}
+          >
+            <View style={styles.logoInner}>
+              <Image
+                source={require("../../assets/rollchi-logo.webp")}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
+            </View>
+          </LinearGradient>
           <Text display style={styles.brand}>رولچی</Text>
           <Text style={styles.brandSub}>پنل مدیریت</Text>
         </View>
 
         <View style={styles.card}>
+          <LinearGradient
+            colors={["rgba(255,45,111,0.10)", "rgba(34,211,238,0.05)", "transparent"]}
+            start={{ x: 1, y: 0 }}
+            end={{ x: 0.2, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={[colors.primary, colors.accent]}
+            start={{ x: 1, y: 0 }}
+            end={{ x: 0, y: 0 }}
+            style={styles.cardRim}
+          />
           <Text display style={styles.cardTitle}>ورود به پنل</Text>
           <Text style={styles.cardSub}>برای ادامه وارد حساب کاربری شوید</Text>
 
@@ -160,10 +181,25 @@ const createStyles = (colors: ThemeColors) =>
     backgroundColor: "rgba(34,211,238,0.08)",
   },
   brandBlock: { alignItems: "center", marginBottom: spacing.xxl },
-  logoImage: {
+  logoRing: {
     width: 96,
     height: 96,
+    borderRadius: 30,
+    padding: 2,
     marginBottom: spacing.md,
+    ...shadow.tint,
+  },
+  logoInner: {
+    flex: 1,
+    borderRadius: 28,
+    backgroundColor: colors.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  logoImage: {
+    width: 80,
+    height: 80,
   },
   brand: { fontSize: 40, lineHeight: 46 },
   brandSub: { color: colors.muted, fontSize: 14, marginTop: 2 },
@@ -173,7 +209,16 @@ const createStyles = (colors: ThemeColors) =>
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.xl,
+    overflow: "hidden",
     ...shadow.card,
+  },
+  cardRim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2,
+    opacity: 0.9,
   },
   cardTitle: { fontSize: 24, lineHeight: 30 },
   cardSub: { color: colors.muted, fontSize: 13, marginTop: 4, marginBottom: spacing.lg },

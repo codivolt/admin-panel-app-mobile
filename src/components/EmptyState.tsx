@@ -30,22 +30,31 @@ export function EmptyState({
 
   return (
     <View style={styles.wrap}>
-      <LinearGradient colors={gradient} style={styles.icon}>
-        <Ionicons name={icon} size={24} color={colors.fg} />
+      <LinearGradient
+        colors={gradient}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.ring}
+      >
+        <View style={[styles.icon, { backgroundColor: colors.surface }]}>
+          <Ionicons name={icon} size={26} color={colors.primary} />
+        </View>
       </LinearGradient>
       <Text style={[styles.title, { color: colors.fg }]}>{title}</Text>
       <Text style={[styles.text, { color: colors.muted }]}>{text}</Text>
       {actionLabel && onAction ? (
         <Pressable
-          style={[
+          style={({ pressed }) => [
             styles.button,
             {
               backgroundColor: colors.primarySoft,
               borderColor: "rgba(255,45,111,0.3)",
             },
+            pressed && styles.pressed,
           ]}
           onPress={onAction}
         >
+          <Ionicons name="add" size={15} color={colors.primary} />
           <Text style={[styles.buttonText, { color: colors.primary }]}>
             {actionLabel}
           </Text>
@@ -61,22 +70,34 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xxl,
   },
-  icon: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+  ring: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    padding: 2,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: spacing.md,
+    marginBottom: spacing.lg,
   },
-  title: { fontSize: 14, fontWeight: "800", textAlign: "center" },
+  icon: {
+    flex: 1,
+    alignSelf: "stretch",
+    borderRadius: 34,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: { fontSize: 15, fontWeight: "800", textAlign: "center" },
   text: {
-    fontSize: 12,
-    lineHeight: 20,
+    fontSize: 12.5,
+    lineHeight: 21,
     textAlign: "center",
     marginTop: 6,
+    maxWidth: 260,
   },
   button: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
     marginTop: spacing.md,
     paddingHorizontal: 16,
     paddingVertical: 9,
@@ -84,4 +105,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   buttonText: { fontSize: 11.5, fontWeight: "800" },
+  pressed: { opacity: 0.75 },
 });

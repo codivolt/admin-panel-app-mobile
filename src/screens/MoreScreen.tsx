@@ -1,65 +1,137 @@
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { useNavigation } from "@react-navigation/native";
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
 
 import { AdminHeader } from "../components/AdminHeader";
 import { IconBadge } from "../components/IconBadge";
 import { Text } from "../components/Typography";
-import { colors, radius, shadow, spacing } from "../theme";
+import { useTheme } from "../context/ThemeContext";
+import { radius, shadow, spacing, type ThemeColors } from "../theme";
 
-const ITEMS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
-  { name: "Brands", label: "برندها", icon: "pricetag", color: colors.primary },
-  { name: "Categories", label: "دسته‌بندی‌ها", icon: "grid", color: colors.secondary },
-  { name: "Articles", label: "مقالات", icon: "document-text", color: colors.violet },
-  { name: "Delivery", label: "روش‌های ارسال", icon: "car", color: colors.info },
-  { name: "Discounts", label: "تخفیف‌ها", icon: "pricetag", color: colors.accent },
-  { name: "Payments", label: "حساب‌های پرداخت", icon: "card", color: colors.success },
-  { name: "Notifications", label: "اعلان‌ها", icon: "notifications", color: colors.info },
-  { name: "AuditLogs", label: "لاگ‌های حسابرسی", icon: "list", color: colors.muted },
-  { name: "FeaturedProducts", label: "محصولات ویژه", icon: "star", color: colors.accent },
-  { name: "Referral", label: "معرفی دوستان", icon: "people", color: colors.primary },
-  { name: "Permissions", label: "دسترسی‌ها", icon: "shield-checkmark", color: colors.violet },
+interface MenuItem {
+  name: string;
+  label: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  tone: "primary" | "secondary" | "success" | "accent" | "info" | "muted";
+}
+
+const GROUPS: { title: string; items: MenuItem[] }[] = [
+  {
+    title: "فروشگاه",
+    items: [
+      { name: "Brands", label: "برندها", icon: "pricetag", tone: "primary" },
+      { name: "Categories", label: "دسته‌بندی‌ها", icon: "grid", tone: "secondary" },
+      { name: "FeaturedProducts", label: "محصولات ویژه", icon: "star", tone: "accent" },
+      { name: "Discounts", label: "تخفیف‌ها", icon: "pricetags", tone: "success" },
+      { name: "Delivery", label: "روش‌های ارسال", icon: "car", tone: "info" },
+      { name: "Payments", label: "حساب‌های پرداخت", icon: "card", tone: "primary" },
+    ],
+  },
+  {
+    title: "محتوا و ارتباط",
+    items: [
+      { name: "Articles", label: "مقالات", icon: "document-text", tone: "info" },
+      { name: "Notifications", label: "اعلان‌ها", icon: "notifications", tone: "accent" },
+      { name: "Referral", label: "معرفی دوستان", icon: "people", tone: "secondary" },
+    ],
+  },
+  {
+    title: "سیستم",
+    items: [
+      { name: "Permissions", label: "دسترسی‌ها", icon: "shield-checkmark", tone: "primary" },
+      { name: "AuditLogs", label: "لاگ‌های حسابرسی", icon: "list", tone: "muted" },
+    ],
+  },
 ];
 
 export function MoreScreen() {
   const navigation = useNavigation<any>();
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
 
   return (
     <View style={styles.screen}>
       <AdminHeader title="بیشتر" subtitle="سایر بخش‌های پنل" icon="apps" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.grid}>
-          {ITEMS.map((it) => (
-            <Pressable
-              key={it.name}
-              style={styles.item}
-              onPress={() => navigation.navigate(it.name)}
-            >
-              <IconBadge icon={it.icon as any} color={it.color} backgroundColor={it.color + "22"} size={22} containerSize={52} />
-              <Text style={styles.label}>{it.label}</Text>
-            </Pressable>
-          ))}
-        </View>
+        {GROUPS.map((group) => (
+          <View key={group.title}>
+            <View style={styles.sectionHead}>
+              <Text display style={styles.sectionTitle}>
+                {group.title}
+              </Text>
+              <LinearGradient
+                colors={["rgba(255,45,111,0)", "rgba(255,45,111,0.4)"]}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.sectionRule}
+              />
+            </View>
+
+            <View style={styles.card}>
+              {group.items.map((item, index) => (
+                <Pressable
+                  key={item.name}
+                  onPress={() => navigation.navigate(item.name)}
+                  style={({ pressed }) => [
+                    styles.row,
+                    index < group.items.length - 1 && styles.rowBorder,
+                    pressed && styles.rowPressed,
+                  ]}
+                >
+                  <IconBadge
+                    icon={item.icon}
+                    tone={item.tone}
+                    size={18}
+                    containerSize={38}
+                  />
+                  <Text style={styles.label}>{item.label}</Text>
+                  <Ionicons name="chevron-back" size={16} color={colors.mutedSoft} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ))}
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: spacing.lg, paddingBottom: 100 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  item: {
-    width: "47%",
-    backgroundColor: colors.surface,
-    borderRadius: radius.xxl,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    alignItems: "center",
-    gap: spacing.sm,
-    ...shadow.card,
-  },
-  label: { fontSize: 13, fontWeight: "700", textAlign: "center" },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg },
+    content: { padding: spacing.lg, paddingBottom: 100 },
+    sectionHead: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 10,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    sectionTitle: { fontSize: 17 },
+    sectionRule: {
+      flex: 1,
+      height: 1,
+      marginTop: 3,
+      borderRadius: 1,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.xxl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      overflow: "hidden",
+      ...shadow.card,
+    },
+    row: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: spacing.md,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.md,
+    },
+    rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    rowPressed: { backgroundColor: colors.surface2 },
+    label: { flex: 1, color: colors.fgSoft, fontSize: 13.5, fontWeight: "700" },
+  });

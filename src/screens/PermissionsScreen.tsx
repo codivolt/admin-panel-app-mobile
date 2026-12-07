@@ -354,6 +354,7 @@ export function PermissionsScreen() {
         visible={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         title="حذف ویژگی مجاز"
+        subtitle="این عملیات قابل بازگشت نیست"
         icon="trash"
       >
         <View style={styles.deleteBox}>

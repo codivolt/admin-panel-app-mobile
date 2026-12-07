@@ -75,6 +75,17 @@ export interface OrderUser {
   email?: string | null;
 }
 
+export type ReceiptStatus = "pending" | "approved" | "rejected";
+
+export interface ReceiptHistoryItem {
+  id: string;
+  receiptImageUrl?: string | null;
+  status: ReceiptStatus;
+  rejectionReason?: string | null;
+  reviewedAt?: string | null;
+  createdAt?: string;
+}
+
 export interface Order {
   id: string;
   orderCode?: string | null;
@@ -90,6 +101,8 @@ export interface Order {
   paymentMethod?: string | null;
   receiptImageUrl?: string | null;
   rejectionReason?: string | null;
+  receiptDeadline?: string | null;
+  receiptHistory?: ReceiptHistoryItem[];
   courierId?: string | null;
   status: OrderStatus;
   paymentStatus?: PaymentStatus;
@@ -216,7 +229,23 @@ export interface Article {
 }
 export interface Permission { id: string; name: string; description?: string; }
 export interface Role { id?: string; name: string; permissions?: string[]; }
-export interface AuditLog { id: string; action: string; entity?: string; createdAt?: string; user?: { firstName?: string; lastName?: string } | null; }
+export interface AuditLog {
+  id: string;
+  userId?: string | null;
+  userName?: string | null;
+  userPhone?: string | null;
+  userRole?: string | null;
+  method?: string | null;
+  path?: string | null;
+  action?: string | null;
+  resource?: string | null;
+  resourceId?: string | null;
+  details?: unknown;
+  statusCode?: number | null;
+  errorMessage?: string | null;
+  ip?: string | null;
+  createdAt?: string;
+}
 export interface ReferralTier { id: string; name: string; minPoints?: number; reward?: number; isActive?: boolean; }
 export interface FeaturedProduct { id: string; product?: { name: string } | null; productId?: string; }
 

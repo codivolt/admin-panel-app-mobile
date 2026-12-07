@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, TextInput as RNTextInput, View } from "react-native";
 
 import { Text, TextInput } from "./Typography";
@@ -42,23 +42,38 @@ export function Input({
   error,
 }: InputProps) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.wrapper, style]}>
       {label ? <Text style={[styles.label, { color: colors.muted }]}>{label}</Text> : null}
       <View
         style={[
           styles.inputWrap,
-          { borderColor: colors.border, backgroundColor: colors.surface2 },
+          {
+            borderColor: error
+              ? colors.danger
+              : focused
+                ? colors.primary
+                : colors.border,
+            backgroundColor: colors.surface2,
+          },
           multiline && styles.multilineWrap,
-          error && { borderColor: colors.danger },
         ]}
       >
-        {icon ? <Ionicons name={icon} size={18} color={colors.muted} /> : null}
+        {icon ? (
+          <Ionicons
+            name={icon}
+            size={18}
+            color={focused ? colors.primary : colors.muted}
+          />
+        ) : null}
         <TextInput
           style={[styles.input, { color: colors.fg }, multiline && styles.multilineInput, inputStyle]}
           placeholder={placeholder}
           value={value}
           onChangeText={onChangeText}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           keyboardType={keyboardType}
           secureTextEntry={secureTextEntry}
           multiline={multiline}

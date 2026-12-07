@@ -167,11 +167,22 @@ export function CategoriesScreen() {
         />
         <View style={styles.heroGlowPrimary} />
         <View style={styles.heroGlowSecondary} />
+        <LinearGradient
+          colors={[colors.primary, colors.accent]}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0, y: 0 }}
+          style={styles.heroRim}
+        />
 
         <View style={styles.heroTop}>
-          <View style={styles.heroIcon}>
-            <Ionicons name="folder-open" size={22} color={colors.primary} />
-          </View>
+          <LinearGradient
+            colors={[colors.primary, colors.primary600]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroIcon}
+          >
+            <Ionicons name="folder-open" size={22} color="#fff" />
+          </LinearGradient>
           <View style={styles.heroTopText}>
             <View style={styles.eyebrowRow}>
               <View style={styles.eyebrowDot} />
@@ -215,12 +226,16 @@ export function CategoriesScreen() {
                 setFilter(f.key);
                 setPage(1);
               }}
-              style={[styles.chip, active && styles.chipActive]}
+              style={({ pressed }) => [
+                styles.chip,
+                active && styles.chipActive,
+                pressed && styles.chipPressed,
+              ]}
             >
               <Ionicons
                 name={f.icon as keyof typeof Ionicons.glyphMap}
                 size={14}
-                color={active ? colors.primary : colors.muted}
+                color={active ? "#fff" : colors.muted}
               />
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
               <View style={[styles.chipCount, active && styles.chipCountActive]}>
@@ -239,7 +254,17 @@ export function CategoriesScreen() {
           listHeadOffset.current = event.nativeEvent.layout.y;
         }}
       >
-        <Text style={styles.listTitle}>دسته‌بندی‌ها</Text>
+        <View style={styles.listHeadMain}>
+          <View style={styles.listHeadIcon}>
+            <Ionicons name="layers" size={15} color={colors.primary} />
+          </View>
+          <View style={styles.listHeadText}>
+            <Text display style={styles.listTitle}>
+              دسته‌بندی‌ها
+            </Text>
+            <Text style={styles.listHint}>مدیریت دسته‌ها و زیرشاخه‌ها</Text>
+          </View>
+        </View>
         <Text style={styles.listCount}>
           {visible.length
             ? `${toFaDigits(pageStart + 1)}–${toFaDigits(pageEnd)} از ${toFaDigits(visible.length)}`
@@ -294,16 +319,27 @@ export function CategoriesScreen() {
 
             return (
               <View style={styles.card}>
+                <LinearGradient
+                  colors={gradient}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 0, y: 1 }}
+                  style={styles.cardAccent}
+                />
                 <View style={styles.cardTop}>
-                  <View style={styles.avatar}>
-                    {img ? (
-                      <Image source={{ uri: img }} style={styles.avatarImage} resizeMode="cover" />
-                    ) : (
-                      <View style={styles.avatarImage}>
-                        <Ionicons name="folder" size={26} color={colors.primary} />
-                      </View>
-                    )}
-                  </View>
+                  <LinearGradient
+                    colors={gradient}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.avatarRing}
+                  >
+                    <View style={styles.avatar}>
+                      {img ? (
+                        <Image source={{ uri: img }} style={styles.avatarImage} resizeMode="cover" />
+                      ) : (
+                        <Ionicons name="folder" size={24} color={gradient[0]} />
+                      )}
+                    </View>
+                  </LinearGradient>
 
                   <View style={styles.cardBody}>
                     <View style={styles.nameRow}>
@@ -324,6 +360,9 @@ export function CategoriesScreen() {
                           styles.statusPill,
                           {
                             backgroundColor: item.isActive ? colors.successBg : colors.surface2,
+                            borderColor: item.isActive
+                              ? "rgba(34,197,94,0.28)"
+                              : colors.border,
                           },
                         ]}
                       >
@@ -446,6 +485,14 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: 100,
     backgroundColor: "rgba(34,211,238,0.10)",
   },
+  heroRim: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 2,
+    opacity: 0.9,
+  },
   heroTop: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.md },
   heroIcon: {
     width: 46,
@@ -453,6 +500,7 @@ const createStyles = (colors: ThemeColors) =>
     borderRadius: radius.lg,
     alignItems: "center",
     justifyContent: "center",
+    ...shadow.tint,
   },
   heroTopText: { flex: 1 },
   eyebrowRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
@@ -515,13 +563,24 @@ const createStyles = (colors: ThemeColors) =>
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipActive: { backgroundColor: colors.primarySoft, borderColor: "rgba(255,45,111,0.4)" },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipPressed: { opacity: 0.82 },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
-  chipTextActive: { color: colors.primary },
-  chipCount: { minWidth: 12, alignItems: "center" },
-  chipCountActive: {},
-  chipCountText: { color: colors.mutedSoft, fontSize: 10.5, fontWeight: "800" },
-  chipCountTextActive: { color: colors.primary },
+  chipTextActive: { color: "#fff" },
+  chipCount: {
+    minWidth: 18,
+    alignItems: "center",
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface2,
+  },
+  chipCountActive: { backgroundColor: "rgba(255,255,255,0.24)" },
+  chipCountText: { color: colors.mutedSoft, fontSize: 10, fontWeight: "800" },
+  chipCountTextActive: { color: "#fff" },
 
   listHead: {
     flexDirection: "row-reverse",
@@ -531,7 +590,20 @@ const createStyles = (colors: ThemeColors) =>
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
-  listTitle: { color: colors.fg, fontSize: 15, fontWeight: "800" },
+  listHeadMain: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.sm },
+  listHeadIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: "rgba(255,45,111,0.22)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  listHeadText: { flex: 1 },
+  listTitle: { color: colors.fg, fontSize: 17 },
+  listHint: { color: colors.muted, fontSize: 11, marginTop: 1 },
   listCount: { color: colors.muted, fontSize: 11, fontWeight: "700" },
 
   card: {
@@ -544,13 +616,29 @@ const createStyles = (colors: ThemeColors) =>
     padding: spacing.md,
     ...shadow.card,
   },
+  cardAccent: {
+    position: "absolute",
+    right: 0,
+    top: 18,
+    bottom: 18,
+    width: 3,
+    borderRadius: radius.full,
+  },
   cardTop: { flexDirection: "row-reverse", alignItems: "center", gap: spacing.md },
+  avatarRing: {
+    width: 58,
+    height: 58,
+    borderRadius: 20,
+    padding: 2,
+  },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.lg,
+    flex: 1,
+    alignSelf: "stretch",
+    borderRadius: 18,
     overflow: "hidden",
-    backgroundColor: "transparent",
+    backgroundColor: colors.surface2,
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatarImage: {
     width: "100%",
@@ -574,6 +662,7 @@ const createStyles = (colors: ThemeColors) =>
     paddingHorizontal: 7,
     paddingVertical: 3,
     borderRadius: radius.full,
+    borderWidth: 1,
   },
   statusDot: { width: 5, height: 5, borderRadius: 3 },
   statusText: { fontSize: 10, fontWeight: "800" },
@@ -599,6 +688,8 @@ const createStyles = (colors: ThemeColors) =>
     paddingVertical: 3,
     borderRadius: radius.md,
     backgroundColor: colors.surface2,
+    borderWidth: 1,
+    borderColor: colors.border,
     maxWidth: 150,
   },
   metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },

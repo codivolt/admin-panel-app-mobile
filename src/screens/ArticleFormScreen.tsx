@@ -141,6 +141,7 @@ export function ArticleFormScreen() {
     if (slug.trim()) payload.slug = slug.trim();
     if (authorName.trim()) payload.authorName = authorName.trim();
     if (coverImage.trim()) payload.coverImage = coverImage.trim();
+    else if (isEdit) payload.coverImage = null;
     if (excerpt.trim()) payload.excerpt = excerpt.trim();
     if (metaTitle.trim()) payload.metaTitle = metaTitle.trim();
     if (metaDescription.trim()) payload.metaDescription = metaDescription.trim();

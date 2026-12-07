@@ -16,6 +16,7 @@ import { Text } from "../components/Typography";
 import { useTheme } from "../context/ThemeContext";
 import { radius, shadow, spacing, splashGradient, type ThemeColors } from "../theme";
 import { formatPrice, toFaDigits } from "../utils/format";
+import { JALALI_MONTHS, todayJalali } from "../utils/jalali";
 
 const STATUS_COLORS: Record<string, string> = {
   "در انتظار": "#FBBF24",
@@ -61,6 +62,27 @@ export function DashboardScreen() {
     { label: "میانگین ارزش", value: `${formatPrice(summary?.averageOrderValue ?? 0)} تومان`, icon: "people-outline", color: "success", hint: `${toFaDigits(summary?.uniqueCustomers ?? 0)} مشتری یکتا` },
   ];
 
+  const today = todayJalali();
+  const dateLabel = `${toFaDigits(today.jd)} ${JALALI_MONTHS[today.jm - 1]} ${toFaDigits(today.jy)}`;
+
+  const sectionHead = (
+    icon: keyof typeof Ionicons.glyphMap,
+    title: string,
+    hint?: string,
+  ) => (
+    <View style={styles.sectionHead}>
+      <View style={styles.sectionIcon}>
+        <Ionicons name={icon} size={15} color={colors.primary} />
+      </View>
+      <View style={styles.sectionHeadText}>
+        <Text display style={styles.sectionTitle}>
+          {title}
+        </Text>
+        {hint ? <Text style={styles.sectionHint}>{hint}</Text> : null}
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
       <AdminHeader
@@ -72,14 +94,81 @@ export function DashboardScreen() {
         <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View>
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.statsCol}>
+          <View style={styles.hero}>
+            <LinearGradient
+              colors={[colors.heroFrom, colors.heroMid, colors.heroTo]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <View style={styles.heroGlowPrimary} />
+            <View style={styles.heroGlowSecondary} />
+            <LinearGradient
+              colors={[colors.primary, colors.accent]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 0 }}
+              style={styles.heroRim}
+            />
+            <View style={styles.heroRow}>
+              <View style={styles.heroTextWrap}>
+                <View style={styles.heroKickerRow}>
+                  <Ionicons name="sparkles" size={12} color={colors.primary} />
+                  <Text style={styles.heroKicker}>خلاصه عملکرد فروشگاه</Text>
+                </View>
+                <Text display style={styles.heroTitle}>
+                  داشبورد مدیریت
+                </Text>
+                <View style={styles.heroDateRow}>
+                  <Ionicons name="calendar-outline" size={12} color={colors.muted} />
+                  <Text style={styles.heroDate}>{dateLabel}</Text>
+                </View>
+              </View>
+              <LinearGradient
+                colors={[colors.primary, colors.primary600]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroBadge}
+              >
+                <Ionicons name="grid" size={24} color="#ffffff" />
+              </LinearGradient>
+            </View>
+            <View style={styles.heroChips}>
+              <View style={styles.heroChip}>
+                <View style={[styles.heroChipDot, { backgroundColor: colors.success }]} />
+                <Text style={styles.heroChipText}>
+                  {toFaDigits(summary?.paidOrders ?? 0)} فروش موفق
+                </Text>
+              </View>
+              <View style={styles.heroChip}>
+                <View style={[styles.heroChipDot, { backgroundColor: colors.accent }]} />
+                <Text style={styles.heroChipText}>
+                  {toFaDigits(summary?.totalOrders ?? 0)} سفارش
+                </Text>
+              </View>
+              <View style={styles.heroChip}>
+                <View style={[styles.heroChipDot, { backgroundColor: colors.secondary }]} />
+                <Text style={styles.heroChipText}>
+                  {toFaDigits(summary?.uniqueCustomers ?? 0)} مشتری
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.statsGrid}>
             {cards.map((c) => (
-              <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} color={c.color} />
+              <View key={c.label} style={styles.statCell}>
+                <StatCard
+                  label={c.label}
+                  value={c.value}
+                  icon={c.icon}
+                  color={c.color}
+                  hint={c.hint}
+                />
+              </View>
             ))}
           </View>
 
-          <Text style={styles.sectionTitle}>روند فروش ۱۴ روز اخیر</Text>
-          <Text style={styles.sectionHint}>مبلغ فروش روزانه به تومان · جمع دوره: {formatPrice(salesTotal)} تومان</Text>
+          {sectionHead("trending-up", "روند فروش ۱۴ روز اخیر", `مبلغ فروش روزانه به تومان · جمع دوره: ${formatPrice(salesTotal)} تومان`)}
           <View style={styles.card}>
             {salesData.length > 0 ? (
               <View style={styles.chartLegend}>
@@ -117,8 +206,7 @@ export function DashboardScreen() {
             )}
           </View>
 
-          <Text style={styles.sectionTitle}>پرفروش‌ترین محصولات</Text>
-          <Text style={styles.sectionHint}>تعداد فروش هر محصول</Text>
+          {sectionHead("trophy-outline", "پرفروش‌ترین محصولات", "تعداد فروش هر محصول")}
           <View style={styles.card}>
             {bestSellers.map((p, i) => (
               <View key={i} style={styles.bestRow}>
@@ -142,8 +230,7 @@ export function DashboardScreen() {
             {bestSellers.length === 0 ? <Text style={styles.emptyText}>فروشی ثبت نشده</Text> : null}
           </View>
 
-          <Text style={styles.sectionTitle}>وضعیت سفارش‌ها</Text>
-          <Text style={styles.sectionHint}>درصد هر وضعیت از کل سفارش‌ها</Text>
+          {sectionHead("pie-chart-outline", "وضعیت سفارش‌ها", "درصد هر وضعیت از کل سفارش‌ها")}
           <View style={styles.card}>
             {statusData.map((s, i) => {
               const pct = Math.round((s.value / totalStatus) * 100);
@@ -162,7 +249,7 @@ export function DashboardScreen() {
             {statusData.length === 0 ? <Text style={styles.emptyText}>سفارشی موجود نیست</Text> : null}
           </View>
 
-          <Text style={styles.sectionTitle}>محصولات پرفروش</Text>
+          {sectionHead("list-outline", "جدول محصولات پرفروش")}
           <View style={styles.card}>
             <View style={styles.tableHead}>
               <Text style={[styles.tableCell, styles.tableHeadText]}>محصول</Text>
@@ -188,19 +275,122 @@ const createStyles = (colors: ThemeColors) =>
     screen: { flex: 1, backgroundColor: colors.bg },
     center: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: { padding: spacing.lg, paddingBottom: 100 },
-  statsCol: { gap: spacing.md },
-    sectionTitle: {
-      color: colors.fg,
-      fontSize: 18,
-      fontWeight: "900",
-      marginTop: spacing.lg,
-      marginBottom: 4,
-      letterSpacing: -0.3,
+    hero: {
+      borderRadius: radius.xxl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.lg,
+      overflow: "hidden",
+      ...shadow.card,
     },
+    heroGlowPrimary: {
+      position: "absolute",
+      top: -50,
+      left: -30,
+      width: 150,
+      height: 150,
+      borderRadius: 75,
+      backgroundColor: colors.primarySoft,
+    },
+    heroGlowSecondary: {
+      position: "absolute",
+      bottom: -70,
+      right: -40,
+      width: 170,
+      height: 170,
+      borderRadius: 85,
+      backgroundColor: colors.secondarySoft,
+    },
+    heroRim: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 2,
+      opacity: 0.9,
+    },
+    heroRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: spacing.md,
+    },
+    heroTextWrap: { flex: 1 },
+    heroKickerRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 4,
+    },
+    heroKicker: {
+      color: colors.primary,
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 0.4,
+    },
+    heroTitle: { fontSize: 26, lineHeight: 32, marginTop: 2 },
+    heroDateRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 5,
+      marginTop: 4,
+    },
+    heroDate: { color: colors.muted, fontSize: 12, fontWeight: "600" },
+    heroBadge: {
+      width: 56,
+      height: 56,
+      borderRadius: 20,
+      alignItems: "center",
+      justifyContent: "center",
+      ...shadow.tint,
+    },
+    heroChips: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      gap: 6,
+      marginTop: spacing.lg,
+    },
+    heroChip: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 5,
+      backgroundColor: colors.heroChipBg,
+      borderRadius: radius.full,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderWidth: 1,
+      borderColor: colors.heroChipBorder,
+    },
+    heroChipDot: { width: 6, height: 6, borderRadius: 3 },
+    heroChipText: { color: colors.fgSoft, fontSize: 10.5, fontWeight: "700" },
+    statsGrid: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      gap: spacing.md,
+      marginTop: spacing.lg,
+    },
+    statCell: { width: "47.5%", flexGrow: 1 },
+    sectionHead: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: spacing.sm,
+      marginTop: spacing.xl,
+      marginBottom: spacing.md,
+    },
+    sectionIcon: {
+      width: 32,
+      height: 32,
+      borderRadius: radius.lg,
+      backgroundColor: colors.primarySoft,
+      borderWidth: 1,
+      borderColor: "rgba(255,45,111,0.22)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    sectionHeadText: { flex: 1 },
+    sectionTitle: { fontSize: 17 },
     sectionHint: {
       color: colors.muted,
-      fontSize: 12,
-      marginBottom: spacing.md,
+      fontSize: 11.5,
+      marginTop: 2,
     },
     card: {
       backgroundColor: colors.surface,

@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { toast } from "../components/Toast";
 import type {
+  AuditLog,
   AuthResponse,
   Brand,
   Category,
@@ -9,6 +10,7 @@ import type {
   Order,
   Paginated,
   Product,
+  ReceiptHistoryItem,
   User,
 } from "./types";
 
@@ -217,6 +219,9 @@ export const getAdminOrders = (query: AdminOrdersQuery = {}) => {
 };
 
 export const getOrder = (id: string) => api<Order>(`/orders/${id}`);
+
+export const getReceiptHistory = (id: string) =>
+  api<ReceiptHistoryItem[]>(`/orders/${id}/receipt-history`);
 
 export const updateOrderPaymentStatus = (
   id: string,
@@ -428,7 +433,29 @@ export const updateRolePermissions = (role: string, permissionKeys: string[]) =>
 export const createPermission = (data: any) => api<any>(`/permissions`, { method: "POST", body: JSON.stringify(data) });
 export const deletePermission = (id: string) => api<void>(`/permissions/${id}`, { method: "DELETE" });
 // Audit logs
-export const getAuditLogs = (page = 1, limit = 50) => api<Paginated<AuditLog>>(`/audit-logs?page=${page}&limit=${limit}`);
+export interface AuditLogsQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  action?: string;
+  resource?: string;
+  userId?: string;
+  from?: string;
+  to?: string;
+}
+
+export const getAuditLogs = (query: AuditLogsQuery = {}) => {
+  const params = [`page=${query.page ?? 1}`, `limit=${query.limit ?? 20}`];
+  if (query.search?.trim())
+    params.push(`search=${encodeURIComponent(query.search.trim())}`);
+  if (query.action) params.push(`action=${encodeURIComponent(query.action)}`);
+  if (query.resource)
+    params.push(`resource=${encodeURIComponent(query.resource)}`);
+  if (query.userId) params.push(`userId=${encodeURIComponent(query.userId)}`);
+  if (query.from) params.push(`from=${encodeURIComponent(query.from)}`);
+  if (query.to) params.push(`to=${encodeURIComponent(query.to)}`);
+  return api<Paginated<AuditLog>>(`/audit-logs?${params.join("&")}`);
+};
 // Featured products
 export const getFeaturedProducts = () => api<Paginated<FeaturedProduct>>(`/products/featured/list`);
 // Permissions
@@ -443,4 +470,4 @@ export const deleteReferralTier = (id: string) => api<void>(`/users/referral/tie
 export const getDashboardStats = (query = "") => api<any>(`/dashboard/stats${query}`);
 
 // import types
-import type { Article, DeliveryMethod, Discount, DiscountStats, PaymentAccount, Notification, Permission, Role, AuditLog, ReferralTier, FeaturedProduct } from "./types";
+import type { Article, DeliveryMethod, Discount, DiscountStats, PaymentAccount, Notification, Permission, Role, ReferralTier, FeaturedProduct } from "./types";
