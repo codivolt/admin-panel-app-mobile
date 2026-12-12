@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useNavigationState } from "@react-navigation/native";
-import React from "react";
+import { useNavigation } from "@react-navigation/native";
+import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -20,7 +20,16 @@ export function BottomTabBar() {
   const { colors } = useTheme();
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const currentRoute = useNavigationState((state) => state?.routes?.[state.index]?.name);
+  const [currentRoute, setCurrentRoute] = useState<string | undefined>(
+    navigation.getCurrentRoute?.()?.name,
+  );
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener("state", () => {
+      setCurrentRoute(navigation.getCurrentRoute?.()?.name);
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   return (
     <View
