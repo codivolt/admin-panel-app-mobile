@@ -17,6 +17,7 @@ const SIDE_TABS = {
   right: [
     { label: "سفارشات", screen: "Orders", icon: "receipt-outline" as const, active: "receipt" as const },
     { label: "کاربران", screen: "Users", icon: "people-outline" as const, active: "people" as const },
+    { label: "فروش حضوری", screen: "Pos", icon: "cart-outline" as const, active: "cart" as const },
   ],
 };
 
