@@ -23,6 +23,7 @@ import { Drawer } from "react-native-drawer-layout";
 import { ThemeSwitchOverlay } from "./src/components/ThemeSwitchOverlay";
 import { ToastHost } from "./src/components/Toast";
 import { SidebarContent } from "./src/components/SidebarDrawer";
+import { BottomTabBar } from "./src/components/BottomTabBar";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import { StoreProvider, useStore } from "./src/context/StoreContext";
 import { SidebarProvider, useSidebar } from "./src/context/SidebarContext";
@@ -95,7 +96,10 @@ function AppWithDrawer() {
       style={Platform.OS === "web" ? styles.drawerRoot : undefined}
       renderDrawerContent={() => <SidebarContent />}
     >
-      <RootNavigator />
+      <View style={{ flex: 1 }}>
+        <RootNavigator />
+        <BottomTabBar />
+      </View>
     </Drawer>
   );
 }
