@@ -336,6 +336,16 @@ export function OrderDetailsScreen() {
   );
   const deliveryPrice = order.deliveryPrice ?? 0;
   const total = orderAmount(order) || itemsTotal + deliveryPrice;
+  const paymentLabel =
+    order.channel === "pos"
+      ? order.paymentMethod === "card"
+        ? "کارتخوان"
+        : order.paymentMethod === "cash"
+          ? "نقدی"
+          : "نامشخص"
+      : order.paymentMethod
+        ? PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod
+        : "نامشخص";
   const isPaid = paymentStatus === "paid";
   const latestReceipt: ReceiptHistoryItem | null =
     history.length > 0
@@ -389,6 +399,9 @@ export function OrderDetailsScreen() {
               label={ORDER_STATUS_LABELS[order.status] ?? order.status}
               color={ORDER_STATUS_BADGE[order.status] ?? "muted"}
             />
+            {order.channel === "pos" ? (
+              <Badge label="فروش حضوری" color="info" />
+            ) : null}
           </View>
           <Text style={styles.summaryTotal}>{formatPrice(total)} تومان</Text>
           <Text style={styles.summaryDate}>
@@ -415,9 +428,7 @@ export function OrderDetailsScreen() {
             <View style={styles.summaryChip}>
               <Ionicons name="card-outline" size={11} color={colors.muted} />
               <Text style={styles.summaryChipText}>
-                {order.paymentMethod
-                  ? PAYMENT_METHOD_LABELS[order.paymentMethod] ?? order.paymentMethod
-                  : "نامشخص"}
+                {paymentLabel}
               </Text>
             </View>
           </View>
@@ -438,6 +449,12 @@ export function OrderDetailsScreen() {
               {customerPhone ? toFaDigits(customerPhone) : "—"}
             </Text>
           </View>
+          {order.store?.name ? (
+            <View style={styles.row}>
+              <Text style={styles.rowLabel}>مغازه</Text>
+              <Text style={styles.rowValue}>{order.store.name}</Text>
+            </View>
+          ) : null}
           <View style={[styles.row, styles.rowLast]}>
             <Text style={styles.rowLabel}>آدرس</Text>
             <Text style={[styles.rowValue, styles.rowValueWrap]}>
@@ -515,7 +532,9 @@ export function OrderDetailsScreen() {
 
           <View style={styles.receiptBox}>
             <View style={styles.receiptHead}>
-              <Text style={styles.receiptLabel}>پرداخت و فیش</Text>
+              <Text style={styles.receiptLabel}>
+                {order.channel === "pos" ? "پرداخت" : "پرداخت و فیش"}
+              </Text>
               {latestMeta ? (
                 <View style={[styles.receiptStatusPill, { backgroundColor: latestMeta.bg }]}>
                   <View style={[styles.summaryDot, { backgroundColor: latestMeta.fg }]} />
@@ -728,7 +747,9 @@ export function OrderDetailsScreen() {
               <View style={styles.receiptEmpty}>
                 <Ionicons name="document-text-outline" size={20} color={colors.muted} />
                 <Text style={styles.receiptErrorText}>
-                  هنوز فیشی برای این سفارش بارگذاری نشده است.
+                  {order.channel === "pos"
+                    ? "این سفارش فروش حضوری است و فیش پرداخت ندارد."
+                    : "هنوز فیشی برای این سفارش بارگذاری نشده است."}
                 </Text>
               </View>
             )}

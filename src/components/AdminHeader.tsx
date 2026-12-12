@@ -10,6 +10,7 @@ import { getUnreadNotificationCount } from "../api/client";
 import { Text } from "./Typography";
 import { BackButton } from "./BackButton";
 import { useSidebar } from "../context/SidebarContext";
+import { useStore } from "../context/StoreContext";
 import { useTheme } from "../context/ThemeContext";
 import { toFaDigits } from "../utils/format";
 import {
@@ -39,6 +40,7 @@ export function AdminHeader({
   const { colors, isDark, toggle } = useTheme();
   const sidebar = useSidebar();
   const navigation = useNavigation<any>();
+  const { selectedStore } = useStore();
   const isFocused = useIsFocused();
   const insets = useSafeAreaInsets();
   const styles = createStyles(colors);
@@ -177,6 +179,13 @@ export function AdminHeader({
               {title}
             </Text>
             {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+            {selectedStore ? (
+              <Pressable onPress={() => navigation.navigate("Stores")}>
+                <Text style={styles.subtitle}>
+                  مغازه فعال: {selectedStore.name}
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         </View>
       </View>

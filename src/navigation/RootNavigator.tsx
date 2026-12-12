@@ -10,6 +10,10 @@ import { CategoryFormScreen } from "../screens/CategoryFormScreen";
 import { CategoryAttributesScreen } from "../screens/CategoryAttributesScreen";
 import { BrandsScreen } from "../screens/BrandsScreen";
 import { BrandFormScreen } from "../screens/BrandFormScreen";
+import { WarehousesScreen } from "../screens/WarehousesScreen";
+import { StoresScreen } from "../screens/StoresScreen";
+import { WarehouseFormScreen } from "../screens/WarehouseFormScreen";
+import { WarehouseDetailScreen } from "../screens/WarehouseDetailScreen";
 import { DashboardScreen } from "../screens/DashboardScreen";
 import { DiscountsScreen } from "../screens/DiscountsScreen";
 import { DiscountFormScreen } from "../screens/DiscountFormScreen";
@@ -22,6 +26,7 @@ import { ArticleFormScreen } from "../screens/ArticleFormScreen";
 import { NotificationsScreen } from "../screens/NotificationsScreen";
 import { OrdersScreen } from "../screens/OrdersScreen";
 import { OrderDetailsScreen } from "../screens/OrderDetailsScreen";
+import { PosScreen } from "../screens/PosScreen";
 import { ProductsScreen } from "../screens/ProductsScreen";
 import { ProductFormScreen } from "../screens/ProductFormScreen";
 import { UsersScreen } from "../screens/UsersScreen";
@@ -48,10 +53,16 @@ export function RootNavigator() {
       <Stack.Screen name="Dashboard" component={DashboardScreen} />
       <Stack.Screen name="Categories" component={CategoriesScreen} />
       <Stack.Screen name="Brands" component={BrandsScreen} />
+      <Stack.Screen name="Warehouses" component={WarehousesScreen} />
+      <Stack.Screen name="Stores" component={StoresScreen} options={{ title: "مغازه‌ها" }} />
+      <Stack.Screen name="WarehouseCreate" component={WarehouseFormScreen} options={{ title: "انبار جدید" }} />
+      <Stack.Screen name="WarehouseEdit" component={WarehouseFormScreen} options={{ title: "ویرایش انبار" }} />
+      <Stack.Screen name="WarehouseDetail" component={WarehouseDetailScreen} options={{ title: "جزئیات انبار" }} />
       <Stack.Screen name="Discounts" component={DiscountsScreen} />
       <Stack.Screen name="Delivery" component={DeliveryScreen} />
       <Stack.Screen name="Payments" component={PaymentAccountsScreen} />
       <Stack.Screen name="Orders" component={OrdersScreen} />
+      <Stack.Screen name="Pos" component={PosScreen} options={{ title: "فروش حضوری" }} />
       <Stack.Screen name="Products" component={ProductsScreen} />
       <Stack.Screen name="Users" component={UsersScreen} />
       <Stack.Screen name="Articles" component={ArticlesScreen} />

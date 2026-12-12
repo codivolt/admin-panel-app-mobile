@@ -1,3 +1,14 @@
+export interface Store {
+  id: string;
+  name: string;
+  code?: string | null;
+  phone?: string | null;
+  address?: string | null;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -57,6 +68,8 @@ export type OrderStatus =
 
 export type PaymentStatus = "unpaid" | "paid" | "refunded";
 
+export type OrderChannel = "online" | "pos";
+
 export interface OrderItem {
   id?: string;
   productId?: string | null;
@@ -90,12 +103,12 @@ export interface Order {
   id: string;
   orderCode?: string | null;
   orderNumber?: string;
-  userId?: string;
+  userId?: string | null;
   user?: OrderUser | null;
   customerName?: string | null;
   customerPhone?: string | null;
   customerAddress?: string | null;
-  addressId?: string;
+  addressId?: string | null;
   deliveryMethodId?: string | null;
   deliveryPrice?: number;
   paymentMethod?: string | null;
@@ -104,6 +117,9 @@ export interface Order {
   receiptDeadline?: string | null;
   receiptHistory?: ReceiptHistoryItem[];
   courierId?: string | null;
+  channel?: OrderChannel;
+  storeId?: string | null;
+  store?: Store | null;
   status: OrderStatus;
   paymentStatus?: PaymentStatus;
   totalAmount?: number;
@@ -120,6 +136,8 @@ export interface User {
   phone?: string | null;
   email?: string | null;
   role?: string;
+  storeId?: string | null;
+  store?: Store | null;
   isActive?: boolean;
   referralCode?: string | null;
   createdAt?: string;

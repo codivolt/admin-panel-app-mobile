@@ -280,6 +280,12 @@ export function UsersScreen() {
                           </Text>
                         </View>
                       ) : null}
+                      {item.store?.name ? (
+                        <View style={styles.metaChip}>
+                          <Ionicons name="storefront-outline" size={11} color={colors.primary} />
+                          <Text style={styles.metaText}>{item.store.name}</Text>
+                        </View>
+                      ) : null}
                     </View>
                   </View>
                 </View>

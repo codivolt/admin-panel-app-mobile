@@ -24,6 +24,7 @@ import {
   getCategoryAttributes,
   getProduct,
   getProductAttributeValues,
+  getWarehouses,
   imageFormData,
   resolveImage,
   updateProduct,
@@ -31,6 +32,7 @@ import {
   uploadProductImage,
 } from "../api/client";
 import type { Brand, Category, CategoryAttribute, Product } from "../api/types";
+import type { Warehouse } from "../api/client";
 import { AdminHeader } from "../components/AdminHeader";
 import { ImagePickerField } from "../components/ImagePickerField";
 import { ToggleRow } from "../components/ToggleRow";
@@ -67,8 +69,10 @@ export function ProductFormScreen() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [brands, setBrands] = useState<Brand[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [brandId, setBrandId] = useState<string | null>(null);
+  const [warehouseId, setWarehouseId] = useState<string | null>(null);
 
   const [attributes, setAttributes] = useState<CategoryAttribute[]>([]);
   const [attrValues, setAttrValues] = useState<Record<string, string>>({});
@@ -78,12 +82,14 @@ export function ProductFormScreen() {
   useEffect(() => {
     (async () => {
       try {
-        const [catRes, brandRes] = await Promise.all([
+        const [catRes, brandRes, warehouseRes] = await Promise.all([
           getCategories(1, 100),
           getBrands(1, 100),
+          getWarehouses(1, 100),
         ]);
         setCategories(catRes?.data ?? []);
         setBrands(brandRes?.data ?? []);
+        setWarehouses(warehouseRes?.data ?? []);
       } catch (e) {
         notifyError(e);
       }
@@ -220,6 +226,7 @@ export function ProductFormScreen() {
         categoryId,
         brandId: brandId || undefined,
         isActive,
+        ...(!isEdit && warehouseId ? { warehouseId } : {}),
         ...(imageUrl ? { imageUrl } : {}),
       };
 
@@ -382,6 +389,37 @@ export function ProductFormScreen() {
             </ScrollView>
           </View>
 
+          {!isEdit && (
+            <View style={styles.field}>
+              <Text style={styles.label}>انبار (اختیاری)</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+                <Pressable
+                  onPress={() => setWarehouseId(null)}
+                  style={[styles.catChip, warehouseId === null && styles.catChipActive]}
+                >
+                  <Text style={[styles.catChipText, warehouseId === null && styles.catChipTextActive]}>بدون انبار</Text>
+                </Pressable>
+                {warehouses.map((warehouse) => {
+                  const active = warehouseId === warehouse.id;
+                  return (
+                    <Pressable
+                      key={warehouse.id}
+                      onPress={() => setWarehouseId(warehouse.id)}
+                      style={[styles.catChip, active && styles.catChipActive]}
+                    >
+                      <Text style={[styles.catChipText, active && styles.catChipTextActive]}>{warehouse.name}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <Text style={styles.hintText}>
+                {warehouses.length === 0
+                  ? "هنوز انباری ساخته نشده است."
+                  : "محصول با موجودی فعلی به انبار انتخاب‌شده اضافه می‌شود."}
+              </Text>
+            </View>
+          )}
+
           <ToggleRow
             label="نمایش در فروشگاه"
             hint={isActive ? "این محصول فعال است" : "این محصول غیرفعال است"}
@@ -496,4 +534,5 @@ const createStyles = (colors: ThemeColors) =>
     attrCard: { backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.sm },
     attrLabel: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", marginBottom: 6 },
     emptyAttrs: { color: colors.muted, fontSize: 12, textAlign: "center", paddingVertical: spacing.md },
+    hintText: { color: colors.mutedSoft, fontSize: 10.5, lineHeight: 16, marginTop: 4 },
   });

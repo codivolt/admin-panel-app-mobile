@@ -34,11 +34,13 @@ import { ThemeSwitchOverlay } from "./src/components/ThemeSwitchOverlay";
 import { ToastHost } from "./src/components/Toast";
 import { SidebarContent } from "./src/components/SidebarDrawer";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
+import { StoreProvider, useStore } from "./src/context/StoreContext";
 import { SidebarProvider, useSidebar } from "./src/context/SidebarContext";
 import { ThemeProvider, useTheme } from "./src/context/ThemeContext";
 import { RootNavigator } from "./src/navigation/RootNavigator";
 import type { RootStackParamList } from "./src/navigation/types";
 import { LoginScreen } from "./src/screens/LoginScreen";
+import { StorePicker } from "./src/components/StorePicker";
 
 I18nManager.allowRTL(true);
 I18nManager.forceRTL(false);
@@ -55,8 +57,13 @@ const linking: LinkingOptions<RootStackParamList> = {
     initialRouteName: "Dashboard",
     screens: {
       Dashboard: "dashboard",
+      Stores: "stores",
       Categories: "categories",
       Brands: "brands",
+      Warehouses: "warehouses",
+      WarehouseCreate: "warehouses/new",
+      WarehouseEdit: "warehouses/:id/edit",
+      WarehouseDetail: "warehouses/:id",
       Orders: "orders",
       Discounts: "discounts",
       Delivery: "delivery",
@@ -105,7 +112,10 @@ function AppWithDrawer() {
 
 function Root() {
   const { token, loading } = useAuth();
+  const { loading: storeLoading, isSuperAdmin, selectedStore, stores, selectStore } =
+    useStore();
   const { colors, isDark } = useTheme();
+  const [selectingStore, setSelectingStore] = React.useState(false);
 
   const navTheme = useMemo<Theme>(() => {
     const base = isDark ? DarkTheme : DefaultTheme;
@@ -133,11 +143,28 @@ function Root() {
     }
   }, [token]);
 
-  if (loading) {
+  if (loading || storeLoading) {
     return <View style={[styles.splash, { backgroundColor: colors.bg }]} />;
   }
 
   if (!token) return <LoginScreen />;
+
+  if (isSuperAdmin && !selectedStore) {
+    return (
+      <StorePicker
+        stores={stores}
+        selecting={selectingStore}
+        onSelect={async (store) => {
+          setSelectingStore(true);
+          try {
+            await selectStore(store);
+          } finally {
+            setSelectingStore(false);
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <NavigationContainer ref={navRef} linking={linking} theme={navTheme}>
@@ -208,7 +235,9 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
-          <Shell fontsLoaded={fontsLoaded} />
+          <StoreProvider>
+            <Shell fontsLoaded={fontsLoaded} />
+          </StoreProvider>
         </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>

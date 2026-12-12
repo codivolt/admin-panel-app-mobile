@@ -1,8 +1,14 @@
 export type RootStackParamList = {
   Dashboard: undefined;
+  Stores: undefined;
   Categories: undefined;
   Brands: undefined;
+  Warehouses: undefined;
+  WarehouseCreate: undefined;
+  WarehouseEdit: { id: string };
+  WarehouseDetail: { id: string; name?: string };
   Orders: undefined;
+  Pos: undefined;
   Discounts: undefined;
   Delivery: undefined;
   Payments: undefined;

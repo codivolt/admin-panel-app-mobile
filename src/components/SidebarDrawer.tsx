@@ -23,6 +23,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: "داشبورد", icon: "grid-outline", screen: "Dashboard" },
       { label: "اعلان‌ها", icon: "notifications-outline", screen: "Notifications" },
+      { label: "مغازه‌ها", icon: "storefront-outline", screen: "Stores" },
     ],
   },
   {
@@ -30,7 +31,9 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: "دسته‌بندی‌ها", icon: "folder-outline", screen: "Categories" },
       { label: "برندها", icon: "business-outline", screen: "Brands" },
+      { label: "انبارها", icon: "archive-outline", screen: "Warehouses" },
       { label: "محصولات", icon: "cube-outline", screen: "Products" },
+      { label: "فروش حضوری", icon: "cart-outline", screen: "Pos" },
       { label: "سفارش‌ها", icon: "receipt-outline", screen: "Orders" },
       { label: "کدهای تخفیف", icon: "pricetag-outline", screen: "Discounts" },
       { label: "روش‌های ارسال", icon: "car-outline", screen: "Delivery" },

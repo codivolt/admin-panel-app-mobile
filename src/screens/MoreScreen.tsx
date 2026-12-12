@@ -22,8 +22,10 @@ const GROUPS: { title: string; items: MenuItem[] }[] = [
     title: "فروشگاه",
     items: [
       { name: "Brands", label: "برندها", icon: "pricetag", tone: "primary" },
+      { name: "Warehouses", label: "انبارها", icon: "archive", tone: "info" },
       { name: "Categories", label: "دسته‌بندی‌ها", icon: "grid", tone: "secondary" },
       { name: "FeaturedProducts", label: "محصولات ویژه", icon: "star", tone: "accent" },
+      { name: "Pos", label: "فروش حضوری", icon: "cart", tone: "primary" },
       { name: "Discounts", label: "تخفیف‌ها", icon: "pricetags", tone: "success" },
       { name: "Delivery", label: "روش‌های ارسال", icon: "car", tone: "info" },
       { name: "Payments", label: "حساب‌های پرداخت", icon: "card", tone: "primary" },
@@ -41,6 +43,7 @@ const GROUPS: { title: string; items: MenuItem[] }[] = [
     title: "سیستم",
     items: [
       { name: "Permissions", label: "دسترسی‌ها", icon: "shield-checkmark", tone: "primary" },
+      { name: "Stores", label: "مغازه‌ها", icon: "storefront", tone: "info" },
       { name: "AuditLogs", label: "لاگ‌های حسابرسی", icon: "list", tone: "muted" },
     ],
   },

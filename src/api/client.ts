@@ -11,6 +11,7 @@ import type {
   Paginated,
   Product,
   ReceiptHistoryItem,
+  Store,
   User,
 } from "./types";
 
@@ -24,6 +25,8 @@ export const API_URL =
   process.env.EXPO_PUBLIC_API_URL || "http://localhost:3000";
 
 const TOKEN_KEY = "rollchi_admin_token";
+export const STORE_KEY = "rollchi_admin_store_id";
+export const JUST_LOGGED_IN_KEY = "rollchi_admin_just_logged_in";
 
 let unauthorizedHandler: (() => void) | null = null;
 
@@ -73,6 +76,7 @@ export async function api<T>(
   apiOptions: ApiOptions = {},
 ): Promise<T> {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
+  const storeId = await AsyncStorage.getItem(STORE_KEY);
   const formData = isFormData(options.body);
 
   let response: Response;
@@ -84,6 +88,7 @@ export async function api<T>(
         // Let the runtime add the multipart boundary itself.
         ...(formData ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(storeId ? { "x-store-id": storeId } : {}),
         ...(options.headers ?? {}),
       },
     });
@@ -184,8 +189,136 @@ export const login = (phone: string, password: string) =>
 
 export const getMe = () => api<User>("/auth/me");
 
-export const getProducts = (page = 1, limit = 20) =>
-  api<Paginated<Product>>(`/products?page=${page}&limit=${limit}&isActive=true`);
+export const getStores = () => api<Store[]>("/stores");
+
+export const createStore = (data: {
+  name: string;
+  code?: string;
+  phone?: string;
+  address?: string;
+  isActive?: boolean;
+}) =>
+  api<Store>("/stores", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+export const updateStore = (
+  id: string,
+  data: Partial<Pick<Store, "name" | "code" | "phone" | "address" | "isActive">>,
+) =>
+  api<Store>(`/stores/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+
+export const getProducts = (
+  page = 1,
+  limit = 20,
+  options?: { categoryId?: string; isActive?: boolean; search?: string },
+) => {
+  const params = [`page=${page}`, `limit=${limit}`];
+  if (options?.categoryId) params.push(`categoryId=${encodeURIComponent(options.categoryId)}`);
+  if (options?.isActive !== undefined) params.push(`isActive=${options.isActive}`);
+  else if (!options) params.push("isActive=true");
+  if (options?.search?.trim())
+    params.push(`search=${encodeURIComponent(options.search.trim())}`);
+  return api<Paginated<Product>>(`/products?${params.join("&")}`);
+};
+
+export interface Warehouse {
+  id: string;
+  name: string;
+  address?: string | null;
+  description?: string | null;
+  isActive: boolean;
+  productCount: number;
+  totalQuantity: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface WarehouseProduct {
+  id: string;
+  warehouseId: string;
+  productId: string;
+  quantity: number;
+  product: Product;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export const getWarehouses = (page = 1, limit = 100, search = "") => {
+  const params = [`page=${page}`, `limit=${limit}`];
+  if (search.trim()) params.push(`search=${encodeURIComponent(search.trim())}`);
+  return api<Paginated<Warehouse>>(`/warehouses?${params.join("&")}`);
+};
+
+export const getWarehouse = (id: string) =>
+  api<Warehouse>(`/warehouses/${id}`);
+
+export const createWarehouse = (data: {
+  name: string;
+  address?: string | null;
+  description?: string | null;
+  isActive?: boolean;
+}) =>
+  api<Warehouse>(`/warehouses`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+export const updateWarehouse = (
+  id: string,
+  data: {
+    name?: string;
+    address?: string | null;
+    description?: string | null;
+    isActive?: boolean;
+  },
+) =>
+  api<Warehouse>(`/warehouses/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+
+export const deleteWarehouse = (id: string) =>
+  api<void>(`/warehouses/${id}`, { method: "DELETE" });
+
+export const getWarehouseProducts = (
+  id: string,
+  page = 1,
+  limit = 100,
+  search = "",
+) => {
+  const params = [`page=${page}`, `limit=${limit}`];
+  if (search.trim()) params.push(`search=${encodeURIComponent(search.trim())}`);
+  return api<Paginated<WarehouseProduct>>(
+    `/warehouses/${id}/products?${params.join("&")}`,
+  );
+};
+
+export const addWarehouseProducts = (
+  id: string,
+  items: { productId: string; quantity: number }[],
+) =>
+  api<WarehouseProduct[]>(`/warehouses/${id}/products`, {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
+
+export const updateWarehouseProduct = (
+  id: string,
+  productId: string,
+  quantity: number,
+) =>
+  api<WarehouseProduct>(`/warehouses/${id}/products/${productId}`, {
+    method: "PUT",
+    body: JSON.stringify({ quantity }),
+  });
+
+export const removeWarehouseProduct = (id: string, productId: string) =>
+  api<void>(`/warehouses/${id}/products/${productId}`, { method: "DELETE" });
 
 export const getOrders = (page = 1, limit = 20) =>
   api<Paginated<Order>>(`/orders?page=${page}&limit=${limit}`);
@@ -218,6 +351,42 @@ export const getAdminOrders = (query: AdminOrdersQuery = {}) => {
   return api<Paginated<Order>>(`/orders/admin?${params.join("&")}`);
 };
 
+export interface PosCustomer {
+  id: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  phone?: string | null;
+  email?: string | null;
+}
+
+export const searchPosCustomers = (search: string) =>
+  api<PosCustomer[]>(
+    `/orders/admin/pos/customers?search=${encodeURIComponent(search.trim())}`,
+  );
+
+export const createPosCustomer = (data: {
+  firstName: string;
+  lastName?: string;
+  phone: string;
+}) =>
+  api<PosCustomer>(`/orders/admin/pos/customers`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+export const createPosSale = (data: {
+  items: { productId: string; quantity: number }[];
+  customerId?: string;
+  customerName?: string;
+  customerPhone?: string;
+  paymentMethod: "cash" | "card";
+  discountAmount?: number;
+}) =>
+  api<Order>(`/orders/admin/pos`, {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
 export const getOrder = (id: string) => api<Order>(`/orders/${id}`);
 
 export const getReceiptHistory = (id: string) =>
@@ -241,6 +410,13 @@ export const deleteOrder = (id: string) =>
 
 export const deleteProduct = (id: string) =>
   api<void>(`/products/${id}`, { method: "DELETE" });
+
+export const bulkUpdatePrices = (categoryId: string, percentage: number) =>
+  api<{ affected: number }>(`/products/bulk-price`, {
+    method: "PUT",
+    body: JSON.stringify({ categoryId, percentage }),
+  });
+
 export const uploadProductImage = (form: FormData) =>
   api<any>(`/products/upload-image`, { method: "POST", body: form });
 export const getProductImages = (productId: string) =>
@@ -283,10 +459,12 @@ export const deleteBrand = (id: string) => api<void>(`/brands/${id}`, { method: 
 export const createBrand = (data: any) => api<any>(`/brands`, { method: "POST", body: JSON.stringify(data) });
 export const updateBrand = (id: string, data: any) => api<any>(`/brands/${id}`, { method: "PUT", body: JSON.stringify(data) });
 // Categories
-export const getCategories = (page = 1, limit = 50, search = "") =>
-  api<Paginated<Category>>(
-    `/categories?page=${page}&limit=${limit}${search ? `&search=${encodeURIComponent(search)}` : ""}`,
-  );
+export const getCategories = (page = 1, limit = 50, search = "", isActive?: boolean) => {
+  const params = [`page=${page}`, `limit=${limit}`];
+  if (search) params.push(`search=${encodeURIComponent(search)}`);
+  if (isActive !== undefined) params.push(`isActive=${isActive}`);
+  return api<Paginated<Category>>(`/categories?${params.join("&")}`);
+};
 export const getCategory = (id: string) => api<any>(`/categories/${id}`);
 export const getCategoryAttributes = (categoryId: string) => api<any>(`/categories/${categoryId}/attributes`);
 export const createCategoryAttribute = (categoryId: string, data: any) => api<any>(`/categories/${categoryId}/attributes`, { method: "POST", body: JSON.stringify(data) });

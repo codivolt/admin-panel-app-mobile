@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
 
@@ -10,6 +11,7 @@ import {
   setUnauthorizedHandler,
 } from "../api/client";
 import type { AuthResponse, User } from "../api/types";
+import { JUST_LOGGED_IN_KEY, STORE_KEY } from "../api/client";
 
 interface AuthContextValue {
   token: string | null;
@@ -29,6 +31,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       void clearToken();
+      void AsyncStorage.removeItem(STORE_KEY);
+      void AsyncStorage.removeItem(JUST_LOGGED_IN_KEY);
       setTokenState(null);
       setUser(null);
     });
@@ -92,6 +96,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (phone: string, password: string) => {
+    await AsyncStorage.removeItem(STORE_KEY);
+    await AsyncStorage.removeItem(JUST_LOGGED_IN_KEY);
     const result: AuthResponse = await apiLogin(phone, password);
     await setToken(result.access_token);
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -100,6 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       window.history.replaceState(window.history.state, "", "/dashboard");
     }
     setTokenState(result.access_token);
+    await AsyncStorage.setItem(JUST_LOGGED_IN_KEY, "1");
     setUser(result.user ?? null);
     try {
       setUser(await getMe());
@@ -108,6 +115,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await clearToken();
+    await AsyncStorage.removeItem(STORE_KEY);
+    await AsyncStorage.removeItem(JUST_LOGGED_IN_KEY);
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.replaceState(window.history.state, "", "/login");
     }

@@ -30,9 +30,9 @@ import { EmptyState } from "../components/EmptyState";
 import { ListPager } from "../components/ListPager";
 import { ListSkeleton } from "../components/ListSkeleton";
 import { SearchField } from "../components/SearchField";
-import { PrimaryButton } from "../components/PrimaryButton";
 import { ListActionButton } from "../components/ListActionButton";
 import { Badge } from "../components/Badge";
+import { BulkPriceModal } from "../components/BulkPriceModal";
 import { notifyError } from "../components/Toast";
 import { Text, TextInput } from "../components/Typography";
 import { useTheme } from "../context/ThemeContext";
@@ -66,6 +66,7 @@ export function ProductsScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [bulkPriceVisible, setBulkPriceVisible] = useState(false);
 
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -179,7 +180,49 @@ export function ProductsScreen() {
           </View>
         </View>
 
-        <PrimaryButton label="افزودن محصول جدید" onPress={openNew} icon="add-circle" style={styles.ctaWrap} />
+        <View style={styles.ctaRow}>
+          <Pressable
+            onPress={openNew}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.ctaButton,
+              pressed && styles.ctaPressed,
+            ]}
+          >
+            <LinearGradient
+              colors={[colors.primary, "#FF8A3D"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.ctaGradient}
+            >
+              <Ionicons name="add-circle" size={15} color="#0b0b12" />
+              <Text style={[styles.ctaText, styles.addButtonText]} numberOfLines={1}>
+                افزودن محصول جدید
+              </Text>
+            </LinearGradient>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setBulkPriceVisible(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.ctaButton,
+              pressed && styles.ctaPressed,
+            ]}
+          >
+            <LinearGradient
+              colors={[colors.secondary, colors.accent]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.ctaGradient}
+            >
+              <Ionicons name="pricetag" size={15} color="#fff" />
+              <Text style={styles.ctaText} numberOfLines={1}>
+                ویرایش دسته‌جمعی
+              </Text>
+            </LinearGradient>
+          </Pressable>
+        </View>
       </View>
 
       <SearchField
@@ -354,6 +397,11 @@ export function ProductsScreen() {
         />
       )}
 
+      <BulkPriceModal
+        visible={bulkPriceVisible}
+        onClose={() => setBulkPriceVisible(false)}
+        onSuccess={() => load(1, "initial")}
+      />
     </View>
   );
 }
@@ -429,7 +477,6 @@ const createStyles = (colors: ThemeColors) =>
     heroStatDot: { width: 5, height: 5, borderRadius: 3 },
     heroStatValue: { color: colors.fg, fontSize: 12.5, fontWeight: "800" },
     heroStatLabel: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
-    ctaWrap: { marginTop: spacing.lg, borderRadius: radius.xl, overflow: "hidden" },
 
     filters: {
       flexDirection: "row-reverse",
@@ -505,4 +552,37 @@ const createStyles = (colors: ThemeColors) =>
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
+
+    ctaRow: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      alignItems: "stretch",
+      gap: spacing.sm,
+      marginTop: spacing.md,
+    },
+    ctaButton: {
+      flexGrow: 1,
+      flexBasis: 140,
+      minWidth: 0,
+      borderRadius: radius.xl,
+      overflow: "hidden",
+      ...shadow.tint,
+    },
+    ctaGradient: {
+      minHeight: 48,
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingHorizontal: 8,
+      paddingVertical: 12,
+    },
+    ctaText: {
+      color: "#fff",
+      fontWeight: "800",
+      fontSize: 12.5,
+      textAlign: "center",
+    },
+    addButtonText: { color: "#0b0b12" },
+    ctaPressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },
   });

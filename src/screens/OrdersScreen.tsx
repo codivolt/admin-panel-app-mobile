@@ -399,6 +399,9 @@ export function OrdersScreen() {
                     {paymentStatus !== "paid" && item.receiptImageUrl ? (
                       <Badge label="فیش در انتظار" color="warning" />
                     ) : null}
+                    {item.channel === "pos" ? (
+                      <Badge label="حضوری" color="info" />
+                    ) : null}
                   </View>
                 </View>
 
@@ -423,6 +426,12 @@ export function OrdersScreen() {
                       {formatPrice(orderAmount(item))} تومان
                     </Text>
                   </View>
+                  {item.store?.name ? (
+                    <View style={styles.metaChip}>
+                      <Ionicons name="storefront-outline" size={11} color={colors.primary} />
+                      <Text style={styles.metaText}>{item.store.name}</Text>
+                    </View>
+                  ) : null}
                 </View>
 
                 <View style={styles.actions}>

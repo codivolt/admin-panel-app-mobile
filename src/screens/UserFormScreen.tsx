@@ -19,6 +19,7 @@ import { ToggleRow } from "../components/ToggleRow";
 import { notifyError, toast } from "../components/Toast";
 import { Text, TextInput } from "../components/Typography";
 import { useAuth } from "../context/AuthContext";
+import { useStore } from "../context/StoreContext";
 import { useTheme } from "../context/ThemeContext";
 import type { RootStackParamList } from "../navigation/types";
 import { radius, shadow, spacing, type ThemeColors } from "../theme";
@@ -40,6 +41,7 @@ export function UserFormScreen() {
   const navigation = useNavigation<Nav>();
   const { colors } = useTheme();
   const { user: currentUser } = useAuth();
+  const { stores, selectedStore } = useStore();
   const styles = createStyles(colors);
   const params = useRoute().params as { id?: string } | undefined;
   const id = params?.id;
@@ -56,6 +58,13 @@ export function UserFormScreen() {
   const [role, setRole] = useState("customer");
   const [loadedRole, setLoadedRole] = useState<string>("customer");
   const [active, setActive] = useState(true);
+  const [storeId, setStoreId] = useState<string | undefined>(undefined);
+
+  React.useEffect(() => {
+    if (isSuperAdmin && !isEdit && !storeId && selectedStore) {
+      setStoreId(selectedStore.id);
+    }
+  }, [isSuperAdmin, isEdit, storeId, selectedStore]);
 
   useEffect(() => {
     if (!isEdit || !id) return;
@@ -70,6 +79,7 @@ export function UserFormScreen() {
           setRole(found.role ?? "customer");
           setLoadedRole(found.role ?? "customer");
           setActive(found.isActive ?? true);
+          setStoreId(found.storeId ?? undefined);
         }
       } catch (e) {
         notifyError(e);
@@ -130,6 +140,7 @@ export function UserFormScreen() {
       };
       if (trimmedPhone) data.phone = trimmedPhone;
       if (isSuperAdmin || !targetIsPrivileged) data.role = role;
+      if (isSuperAdmin && storeId) data.storeId = storeId;
       if (password.trim()) data.password = password.trim();
 
       if (isEdit && id) {
@@ -266,6 +277,34 @@ export function UserFormScreen() {
                 فقط مدیر ارشد می‌تواند نقش مدیریتی تعیین کند.
               </Text>
             ) : null}
+          </View>
+
+                    <View style={styles.field}>
+            <Text style={styles.label}>مغازه</Text>
+            {isSuperAdmin ? (
+              <View style={styles.chipsRow}>
+                {stores.map((store) => {
+                  const activeStore = storeId === store.id;
+                  return (
+                    <Pressable
+                      key={store.id}
+                      onPress={() => setStoreId(store.id)}
+                      style={[styles.catChip, activeStore && styles.catChipActive]}
+                    >
+                      <Text style={[styles.catChipText, activeStore && styles.catChipTextActive]}>
+                        {store.name}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={[styles.inputWrap, styles.readonlyWrap]}>
+                <Text style={styles.readonlyText}>
+                  {currentUser?.store?.name ?? "مغازه فعلی"}
+                </Text>
+              </View>
+            )}
           </View>
 
           <ToggleRow
