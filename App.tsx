@@ -1,16 +1,6 @@
-import {
-  useFonts,
-  Lalezar_400Regular,
-} from "@expo-google-fonts/lalezar";
-import {
-  Vazirmatn_300Light,
-  Vazirmatn_400Regular,
-  Vazirmatn_500Medium,
-  Vazirmatn_600SemiBold,
-  Vazirmatn_700Bold,
-  Vazirmatn_800ExtraBold,
-  Vazirmatn_900Black,
-} from "@expo-google-fonts/vazirmatn";
+import { Lalezar_400Regular } from "@expo-google-fonts/lalezar";
+import { useFonts } from "expo-font";
+
 import {
   DarkTheme,
   DefaultTheme,
@@ -222,13 +212,13 @@ export default function App() {
 
   const [fontsLoaded] = useFonts({
     Lalezar_400Regular,
-    Vazirmatn_300Light,
-    Vazirmatn_400Regular,
-    Vazirmatn_500Medium,
-    Vazirmatn_600SemiBold,
-    Vazirmatn_700Bold,
-    Vazirmatn_800ExtraBold,
-    Vazirmatn_900Black,
+    Vazirmatn_300Light: require("./assets/fonts/Vazirmatn-FD-Light.ttf"),
+    Vazirmatn_400Regular: require("./assets/fonts/Vazirmatn-FD-Regular.ttf"),
+    Vazirmatn_500Medium: require("./assets/fonts/Vazirmatn-FD-Medium.ttf"),
+    Vazirmatn_600SemiBold: require("./assets/fonts/Vazirmatn-FD-SemiBold.ttf"),
+    Vazirmatn_700Bold: require("./assets/fonts/Vazirmatn-FD-Bold.ttf"),
+    Vazirmatn_800ExtraBold: require("./assets/fonts/Vazirmatn-FD-ExtraBold.ttf"),
+    Vazirmatn_900Black: require("./assets/fonts/Vazirmatn-FD-Black.ttf"),
   });
 
   return (
