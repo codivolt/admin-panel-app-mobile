@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -57,6 +58,33 @@ export function DeliveryFormScreen() {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
+  const initialRef = useRef({
+    name: "",
+    price: "",
+    description: "",
+    isActive: true,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    price !== initialRef.current.price ||
+    description !== initialRef.current.description ||
+    isActive !== initialRef.current.isActive;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit) return;
     (async () => {
@@ -67,6 +95,12 @@ export function DeliveryFormScreen() {
         setPrice(String(Math.round(Number(method.price) || 0)));
         setDescription(method.description ?? "");
         setIsActive(method.isActive);
+        initialRef.current = {
+          name: method.name,
+          price: String(Math.round(Number(method.price) || 0)),
+          description: method.description ?? "",
+          isActive: method.isActive,
+        };
         setMeta({ isActive: method.isActive, createdAt: method.createdAt });
       } catch (error) {
         notifyError(error);
@@ -108,7 +142,7 @@ export function DeliveryFormScreen() {
         await createDeliveryMethod(payload);
         toast.success("روش ارسال ساخته شد");
       }
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -142,6 +176,9 @@ export function DeliveryFormScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        pointerEvents={saving ? "none" : "auto"}
       >
         {meta ? (
           <View style={styles.summaryCard}>
@@ -233,7 +270,13 @@ export function DeliveryFormScreen() {
         <View style={styles.submitRow}>
           <Pressable
             style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (dirty) {
+                confirmExit();
+              } else {
+                navigation.goBack();
+              }
+            }}
             disabled={saving}
           >
             <Text style={styles.cancelText}>انصراف</Text>
@@ -270,7 +313,7 @@ const createStyles = (colors: ThemeColors) =>
     summaryName: { flex: 1, color: colors.fg, fontSize: 14, fontWeight: "800", textAlign: "right" },
     summaryChips: { flexDirection: "row-reverse", gap: 6, marginTop: spacing.sm },
     summaryChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,

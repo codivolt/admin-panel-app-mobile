@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   FlatList,
   Pressable,
+  ScrollView,
   RefreshControl,
   StyleSheet,
   View,
@@ -83,6 +84,8 @@ export function OrdersScreen() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [summary, setSummary] = useState<{
     totalOrders: number;
@@ -92,6 +95,7 @@ export function OrdersScreen() {
   } | null>(null);
 
   const load = async (mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
@@ -105,8 +109,10 @@ export function OrdersScreen() {
       setOrders(res.data);
       setTotal(res.total);
       setTotalPages(Math.max(1, res.totalPages));
+      hasLoadedOnce.current = true;
     } catch {
       // the API layer already shows the error as a toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -280,7 +286,11 @@ export function OrdersScreen() {
         placeholder="کد سفارش، نام یا شماره موبایل مشتری…"
       />
 
-      <View style={styles.statusChips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}
+      >
         {STATUS_FILTERS.map((item) => {
           const active = status === item.key;
           return (
@@ -298,9 +308,7 @@ export function OrdersScreen() {
             </Pressable>
           );
         })}
-      </View>
-
-      <View style={styles.paymentChips}>
+        <View style={styles.filterDivider} />
         <Text style={styles.paymentLabel}>پرداخت:</Text>
         {PAYMENT_FILTERS.map((item) => {
           const active = payment === item.key;
@@ -324,7 +332,7 @@ export function OrdersScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
 
       <View style={styles.listHead}>
         <Text style={styles.listTitle}>سفارش‌ها</Text>
@@ -349,6 +357,14 @@ export function OrdersScreen() {
 
       {loading && orders.length === 0 ? (
         <ListSkeleton count={3} lines={["45%", "70%", "30%"]} />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load("initial")}
+        />
       ) : (
         <FlatList
           ref={listRef}
@@ -429,7 +445,9 @@ export function OrdersScreen() {
                   {item.store?.name ? (
                     <View style={styles.metaChip}>
                       <Ionicons name="storefront-outline" size={11} color={colors.primary} />
-                      <Text style={styles.metaText}>{item.store.name}</Text>
+                      <Text style={styles.metaText} numberOfLines={1}>
+                        {item.store.name}
+                      </Text>
                     </View>
                   ) : null}
                 </View>
@@ -531,29 +549,46 @@ const createStyles = (colors: ThemeColors) =>
       lineHeight: 44,
     },
     heroUnit: { color: colors.fgSoft, fontSize: 12.5, fontWeight: "700", marginBottom: 7 },
-    heroStats: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
+    heroStats: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      gap: spacing.sm,
+      marginTop: spacing.md,
+    },
     heroStat: {
-      flex: 1,
-      flexDirection: "row",
+      flexBasis: "48%",
+      flexGrow: 1,
+      flexDirection: "column",
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
+      gap: 2,
       paddingVertical: 8,
+      paddingHorizontal: 4,
       borderRadius: radius.md,
       backgroundColor: colors.heroChipBg,
       borderWidth: 1,
       borderColor: colors.heroChipBorder,
     },
-    heroStatDot: { width: 5, height: 5, borderRadius: 3 },
-    heroStatValue: { color: colors.fg, fontSize: 11.5, fontWeight: "800" },
-    heroStatLabel: { color: colors.muted, fontSize: 10, fontWeight: "600" },
+    heroStatDot: { width: 6, height: 6, borderRadius: 3 },
+    heroStatValue: {
+      color: colors.fg,
+      fontSize: 13,
+      fontWeight: "800",
+      textAlign: "center",
+    },
+    heroStatLabel: {
+      color: colors.muted,
+      fontSize: 9.5,
+      fontWeight: "600",
+      textAlign: "center",
+    },
 
     statusChips: {
       flexDirection: "row-reverse",
-      flexWrap: "wrap",
       gap: spacing.sm,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.md,
+      paddingVertical: spacing.xs,
     },
     chip: {
       paddingHorizontal: 14,
@@ -569,11 +604,25 @@ const createStyles = (colors: ThemeColors) =>
 
     paymentChips: {
       flexDirection: "row-reverse",
-      flexWrap: "wrap",
       alignItems: "center",
       gap: 6,
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    filterRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.sm,
+    },
+    filterDivider: {
+      width: 1,
+      height: 24,
+      backgroundColor: colors.border,
+      marginHorizontal: 2,
     },
     paymentLabel: { color: colors.mutedSoft, fontSize: 11, fontWeight: "700" },
     paymentChip: {
@@ -614,8 +663,9 @@ const createStyles = (colors: ThemeColors) =>
       alignItems: "flex-start",
       justifyContent: "space-between",
       gap: spacing.sm,
+      flexWrap: "wrap",
     },
-    codeBlock: { alignItems: "flex-end" },
+    codeBlock: { alignItems: "flex-end", flexShrink: 1, minWidth: 0 },
     code: {
       color: colors.fg,
       fontSize: 13,
@@ -624,7 +674,15 @@ const createStyles = (colors: ThemeColors) =>
       textAlign: "right",
     },
     date: { color: colors.muted, fontSize: 10.5, marginTop: 3 },
-    badges: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, justifyContent: "flex-start" },
+    badges: {
+      flexDirection: "row-reverse",
+      flexWrap: "wrap",
+      gap: 6,
+      justifyContent: "flex-start",
+      flex: 1,
+      flexShrink: 1,
+      minWidth: 0,
+    },
 
     customerRow: {
       flexDirection: "row-reverse",
@@ -637,7 +695,8 @@ const createStyles = (colors: ThemeColors) =>
 
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 6 },
     metaChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
+      maxWidth: 150,
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 7,

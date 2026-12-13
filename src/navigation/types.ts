@@ -38,6 +38,10 @@ export type RootStackParamList = {
   UserCreate: undefined;
   UserEdit: { id: string };
   UserDetail: { id: string };
+  FeaturedProducts: undefined;
+  Referral: undefined;
+  More: undefined;
+  CategoryWizard: { id?: string };
 };
 
 export type TabParamList = RootStackParamList;

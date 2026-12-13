@@ -1,25 +1,50 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { FlatList, StyleSheet, View } from "react-native";
 
 import { getFeaturedProducts } from "../api/client";
 import type { FeaturedProduct } from "../api/types";
 import { AdminHeader } from "../components/AdminHeader";
+import { EmptyState } from "../components/EmptyState";
 import { IconBadge } from "../components/IconBadge";
+import { ListPager } from "../components/ListPager";
+import { ListSkeleton } from "../components/ListSkeleton";
 import { Text } from "../components/Typography";
-import { colors, radius, shadow, spacing } from "../theme";
+import { useTheme } from "../context/ThemeContext";
+import { radius, shadow, spacing, type ThemeColors } from "../theme";
+import { toFaDigits } from "../utils/format";
+
+const PAGE_SIZE = 10;
 
 export function FeaturedProductsScreen() {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
   const [items, setItems] = useState<FeaturedProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [page, setPage] = useState(1);
-  const PAGE_SIZE = 10;
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    try { const res = await getFeaturedProducts(); setItems(Array.isArray(res.data) ? res.data : (Array.isArray(res) ? res : [])); } catch {} finally { setLoading(false); }
-  };
-  useEffect(() => { load(); }, []);
+    setFailed(false);
+    try {
+      const res = await getFeaturedProducts();
+      const list = Array.isArray((res as any)?.data)
+        ? (res as any).data
+        : Array.isArray(res)
+          ? res
+          : [];
+      setItems(list);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -28,39 +53,86 @@ export function FeaturedProductsScreen() {
   return (
     <View style={styles.screen}>
       <AdminHeader title="محصولات ویژه" subtitle="مدیریت محصولات ویژه" icon="star" />
-      {loading ? <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View> : (
-        <>
-        <FlatList data={paged} keyExtractor={(i, idx) => i.id ?? String(idx)} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <IconBadge icon="star" tone="accent" size={20} containerSize={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>{item.product?.name ?? item.productId ?? "—"}</Text>
-              </View>
-            </View>
-          )}
+      {loading ? (
+        <ListSkeleton count={5} leading="icon" lines={["58%"]} />
+      ) : failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={load}
         />
-        {pageCount > 1 ? (
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, paddingVertical: 10 }}>
-            <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.border, opacity: currentPage <= 1 ? 0.4 : 1 }} onPress={() => currentPage > 1 && setPage((p) => Math.max(1, p - 1))} disabled={currentPage <= 1}>
-              <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>قبلی</Text>
-            </Pressable>
-            <Text style={{ color: colors.muted, fontSize: 12, fontWeight: "700" }}>{currentPage} از {pageCount}</Text>
-            <Pressable style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.border, opacity: currentPage >= pageCount ? 0.4 : 1 }} onPress={() => currentPage < pageCount && setPage((p) => Math.min(pageCount, p + 1))} disabled={currentPage >= pageCount}>
-              <Text style={{ color: colors.fg, fontSize: 12, fontWeight: "700" }}>بعدی</Text>
-            </Pressable>
-          </View>
-        ) : null}
+      ) : (
+        <>
+          <FlatList
+            data={paged}
+            keyExtractor={(item, idx) => item.id ?? String(idx)}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+            ListHeaderComponent={
+              items.length ? (
+                <Text style={styles.count}>{toFaDigits(items.length)} محصول ویژه</Text>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              <EmptyState
+                icon="star-outline"
+                title="هنوز محصول ویژه‌ای انتخاب نشده"
+                text="از صفحهٔ محصولات، کالاها را ویژه کنید."
+              />
+            }
+            renderItem={({ item }) => (
+              <View style={styles.card}>
+                <IconBadge icon="star" tone="accent" size={20} containerSize={44} />
+                <View style={styles.cardBody}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {item.product?.name ?? item.productId ?? "—"}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.mutedSoft} />
+              </View>
+            )}
+            ListFooterComponent={
+              pageCount > 1 ? (
+                <ListPager
+                  page={currentPage}
+                  pageCount={pageCount}
+                  onChange={(next) =>
+                    setPage(Math.min(Math.max(1, next), pageCount))
+                  }
+                />
+              ) : undefined
+            }
+          />
         </>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg },
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { padding: spacing.lg, paddingBottom: 100 },
-  card: { flexDirection: "row", alignItems: "center", borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md, gap: spacing.md, ...shadow.card },
-  name: { fontSize: 15, fontWeight: "700" },
-});
+const createStyles = (colors: ThemeColors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.bg },
+    content: { padding: spacing.lg, paddingBottom: spacing.xxl },
+    count: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: "700",
+      marginBottom: spacing.md,
+    },
+    card: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      borderRadius: radius.xxl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+      gap: spacing.md,
+      ...shadow.card,
+    },
+    cardBody: { flex: 1, minWidth: 0 },
+    name: { fontSize: 15, fontWeight: "700", color: colors.fg },
+  });

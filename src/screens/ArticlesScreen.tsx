@@ -32,6 +32,7 @@ import { Text } from "../components/Typography";
 import { useTheme } from "../context/ThemeContext";
 import type { RootStackParamList } from "../navigation/types";
 import { radius, shadow, spacing, type ThemeColors } from "../theme";
+import { formatJalaliDate } from "../utils/jalali";
 import { toFaDigits } from "../utils/format";
 import { resolveImage } from "../api/client";
 
@@ -55,9 +56,12 @@ export function ArticlesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const focusedOnce = useRef(false);
+  const hasLoadedOnce = useRef(false);
 
   const load = async (mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
@@ -71,8 +75,10 @@ export function ArticlesScreen() {
       setItems(res.data ?? []);
       setTotal(res.total ?? 0);
       setTotalPages(res.totalPages ?? 1);
+      hasLoadedOnce.current = true;
     } catch {
       // the API layer already shows the error as a toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -199,7 +205,7 @@ export function ArticlesScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.addBtnInner}
           >
-            <Ionicons name="add" size={16} color={colors.primary} />
+            <Ionicons name="add" size={16} color="#0b0b12" />
             <Text style={styles.addBtnText}>مقالهٔ جدید</Text>
           </LinearGradient>
         </Pressable>
@@ -246,6 +252,14 @@ export function ArticlesScreen() {
           count={3}
           leading="thumb"
           lines={["52%", "34%"]}
+        />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load("initial")}
         />
       ) : (
         <FlatList
@@ -296,7 +310,7 @@ export function ArticlesScreen() {
                     </View>
                     {item.createdAt ? (
                       <Text style={styles.date}>
-                        {new Date(item.createdAt).toLocaleDateString("fa-IR")}
+                        {formatJalaliDate(item.createdAt)}
                       </Text>
                     ) : null}
                   </View>
@@ -405,7 +419,7 @@ const createStyles = (colors: ThemeColors) =>
     heroStats: { flexDirection: "row-reverse", gap: 6, marginTop: spacing.md },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 4,

@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -42,6 +43,33 @@ export function WarehouseFormScreen() {
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
+  const initialRef = useRef({
+    name: "",
+    address: "",
+    description: "",
+    isActive: true,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    address !== initialRef.current.address ||
+    description !== initialRef.current.description ||
+    isActive !== initialRef.current.isActive;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit || !params.id) return;
     void (async () => {
@@ -52,6 +80,12 @@ export function WarehouseFormScreen() {
         setAddress(warehouse.address ?? "");
         setDescription(warehouse.description ?? "");
         setIsActive(warehouse.isActive ?? true);
+        initialRef.current = {
+          name: warehouse.name ?? "",
+          address: warehouse.address ?? "",
+          description: warehouse.description ?? "",
+          isActive: warehouse.isActive ?? true,
+        };
       } catch (error) {
         notifyError(error);
       } finally {
@@ -86,7 +120,7 @@ export function WarehouseFormScreen() {
         await createWarehouse(payload);
         toast.success("انبار ساخته شد");
       }
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -126,6 +160,7 @@ export function WarehouseFormScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          pointerEvents={saving ? "none" : "auto"}
         >
           <View style={styles.section}>
             <View style={styles.sectionHead}>

@@ -2,11 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   createPosCustomer,
@@ -63,6 +67,7 @@ function customerName(customer: PosCustomer): string {
 export function PosScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const insets = useSafeAreaInsets();
 
   const [productSearch, setProductSearch] = useState("");
   const [debouncedProductSearch, setDebouncedProductSearch] = useState("");
@@ -192,7 +197,7 @@ export function PosScreen() {
         .map((line) => {
           if (line.product.id !== productId) return line;
           const next = Math.min(line.quantity + delta, line.product.stock);
-          return { ...line, quantity: Math.max(0, next) };
+          return { ...line, quantity: Math.max(1, next) };
         })
         .filter((line) => line.quantity > 0),
     );
@@ -200,6 +205,17 @@ export function PosScreen() {
 
   const removeLine = (productId: string) => {
     setCart((current) => current.filter((line) => line.product.id !== productId));
+  };
+
+  const handleClearCart = () => {
+    Alert.alert("پاک کردن سبد", "همه کالاها از سبد حذف شوند؟", [
+      { text: "انصراف", style: "cancel" },
+      {
+        text: "پاک کردن",
+        style: "destructive",
+        onPress: () => setCart([]),
+      },
+    ]);
   };
 
   const changeDiscountMode = (mode: DiscountMode) => {
@@ -307,7 +323,12 @@ export function PosScreen() {
         icon="cart"
       />
 
+      <KeyboardAvoidingView
+        style={styles.kav}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -393,6 +414,21 @@ export function PosScreen() {
             </View>
             <Text style={styles.sectionTitle}>سبد فروش</Text>
             <Badge label={`${toFaDigits(itemCount)} قلم`} color="primary" />
+            {cart.length > 0 ? (
+              <Pressable
+                onPress={handleClearCart}
+                accessibilityRole="button"
+                accessibilityLabel="پاک کردن سبد"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                style={({ pressed }) => [
+                  styles.clearCartBtn,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Ionicons name="trash-outline" size={13} color={colors.danger} />
+                <Text style={styles.clearCartText}>پاک کردن</Text>
+              </Pressable>
+            ) : null}
           </View>
 
           {cart.length === 0 ? (
@@ -412,7 +448,9 @@ export function PosScreen() {
                   </Text>
                   <Pressable
                     onPress={() => removeLine(line.product.id)}
-                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel="حذف کالا از سبد"
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                     style={styles.removeButton}
                   >
                     <Ionicons name="close" size={15} color={colors.muted} />
@@ -425,6 +463,9 @@ export function PosScreen() {
                   <View style={styles.qtyBox}>
                     <Pressable
                       onPress={() => changeQuantity(line.product.id, -1)}
+                      accessibilityRole="button"
+                      accessibilityLabel="کاهش تعداد"
+                      hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
                       style={styles.qtyButton}
                     >
                       <Ionicons name="remove" size={14} color={colors.fgSoft} />
@@ -432,6 +473,9 @@ export function PosScreen() {
                     <Text style={styles.qtyValue}>{toFaDigits(line.quantity)}</Text>
                     <Pressable
                       onPress={() => changeQuantity(line.product.id, 1)}
+                      accessibilityRole="button"
+                      accessibilityLabel="افزایش تعداد"
+                      hitSlop={{ top: 12, bottom: 12, left: 10, right: 10 }}
                       disabled={line.quantity >= line.product.stock}
                       style={[
                         styles.qtyButton,
@@ -476,7 +520,9 @@ export function PosScreen() {
               </View>
               <Pressable
                 onPress={() => setSelectedCustomer(null)}
-                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="حذف مشتری انتخاب‌شده"
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 style={styles.removeButton}
               >
                 <Ionicons name="close" size={16} color={colors.muted} />
@@ -675,20 +721,24 @@ export function PosScreen() {
               {discountValue > 0 ? `− ${formatPrice(discountValue)}` : "۰"} تومان
             </Text>
           </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>مبلغ قابل دریافت</Text>
-            <Text style={styles.totalValue}>{formatPrice(total)} تومان</Text>
-          </View>
         </View>
+      </ScrollView>
 
+      <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        <View style={styles.footerTotal}>
+          <Text style={styles.footerTotalLabel}>مبلغ قابل دریافت</Text>
+          <Text style={styles.footerTotalValue}>{formatPrice(total)} تومان</Text>
+        </View>
         <PrimaryButton
           label="ثبت فروش حضوری"
           icon="checkmark-circle"
           onPress={handleSubmit}
           loading={submitting}
           disabled={cart.length === 0}
+          style={styles.footerButton}
         />
-      </ScrollView>
+      </View>
+      </KeyboardAvoidingView>
     </View>
   );
 }
@@ -696,9 +746,10 @@ export function PosScreen() {
 const createStyles = (colors: ThemeColors) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bg },
+    scroll: { flex: 1 },
     content: {
       padding: spacing.lg,
-      paddingBottom: 110,
+      paddingBottom: spacing.lg,
       gap: spacing.md,
     },
     section: {
@@ -818,7 +869,7 @@ const createStyles = (colors: ThemeColors) =>
       gap: spacing.sm,
       marginTop: spacing.sm,
     },
-    cartUnitPrice: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
+    cartUnitPrice: { color: colors.muted, fontSize: 10.5, fontWeight: "600", flexShrink: 1 },
     qtyBox: {
       flexDirection: "row-reverse",
       alignItems: "center",
@@ -838,7 +889,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
     },
     qtyValue: { color: colors.fg, fontSize: 11.5, fontWeight: "800", minWidth: 16, textAlign: "center" },
-    lineTotal: { color: colors.fgSoft, fontSize: 11.5, fontWeight: "800" },
+    lineTotal: { color: colors.fgSoft, fontSize: 11.5, fontWeight: "800", flexShrink: 1 },
     selectedCustomer: {
       flexDirection: "row-reverse",
       alignItems: "center",
@@ -971,14 +1022,33 @@ const createStyles = (colors: ThemeColors) =>
     },
     summaryLabel: { color: colors.muted, fontSize: 12, fontWeight: "600" },
     summaryValue: { color: colors.fgSoft, fontSize: 12, fontWeight: "700" },
-    totalRow: {
+    kav: { flex: 1 },
+    footer: {
+      gap: spacing.sm,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      backgroundColor: colors.surface,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    footerTotal: {
       flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "space-between",
-      paddingTop: spacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: colors.border,
     },
-    totalLabel: { color: colors.fg, fontSize: 13, fontWeight: "800" },
-    totalValue: { color: colors.primary, fontSize: 17, fontWeight: "900" },
+    footerTotalLabel: { color: colors.fg, fontSize: 13, fontWeight: "800" },
+    footerTotalValue: { color: colors.primary, fontSize: 18, fontWeight: "900" },
+    footerButton: { marginTop: 2 },
+    clearCartBtn: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 3,
+      paddingHorizontal: 8,
+      paddingVertical: 5,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: "rgba(248,113,113,0.3)",
+      backgroundColor: colors.dangerBg,
+    },
+    clearCartText: { color: colors.danger, fontSize: 10.5, fontWeight: "800" },
   });

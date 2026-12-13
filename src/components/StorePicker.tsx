@@ -4,6 +4,7 @@ import React from "react";
 import {
   ActivityIndicator,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
@@ -93,7 +94,7 @@ export function StorePicker({ stores, onSelect, selecting }: Props) {
               <Text style={styles.emptyText}>هیچ مغازه‌ای ثبت نشده است.</Text>
             </View>
           ) : (
-            <View style={styles.list}>
+            <ScrollView style={styles.listScroll} contentContainerStyle={styles.list}>
               {stores.map((store) => (
                 <Pressable
                   key={store.id}
@@ -120,7 +121,7 @@ export function StorePicker({ stores, onSelect, selecting }: Props) {
                   <Ionicons name="chevron-back" size={18} color={colors.muted} />
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           )}
 
           {selecting ? (
@@ -242,6 +243,10 @@ const createStyles = (colors: ThemeColors) =>
     },
     list: {
       gap: spacing.sm,
+    },
+    listScroll: {
+      flexGrow: 0,
+      maxHeight: 300,
     },
     item: {
       flexDirection: "row-reverse",

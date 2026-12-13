@@ -16,6 +16,8 @@ interface ListActionButtonProps {
   disabled?: boolean;
   loading?: boolean;
   compact?: boolean;
+  /** Falls back to `label` when omitted. */
+  accessibilityLabel?: string;
   style?: any;
 }
 
@@ -27,6 +29,7 @@ export function ListActionButton({
   disabled = false,
   loading = false,
   compact,
+  accessibilityLabel,
   style,
 }: ListActionButtonProps) {
   const { colors } = useTheme();
@@ -43,7 +46,10 @@ export function ListActionButton({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled || loading}
+      hitSlop={4}
       style={({ pressed }) => [
         isCompact ? styles.compact : styles.full,
         { backgroundColor: palette.bg, borderColor: palette.border },
@@ -69,7 +75,8 @@ export function ListActionButton({
 const styles = StyleSheet.create({
   full: {
     flex: 1,
-    flexDirection: "row",
+    minHeight: 44,
+    flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
@@ -78,14 +85,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   compact: {
-    width: 38,
-    height: 38,
+    width: 40,
+    height: 40,
     borderRadius: radius.lg,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
   },
-  fullInner: { flexDirection: "row", alignItems: "center", gap: 5 },
+  fullInner: { flexDirection: "row-reverse", alignItems: "center", gap: 5 },
   compactInner: { alignItems: "center", justifyContent: "center" },
   label: { fontSize: 11.5, fontWeight: "800" },
   pressed: { opacity: 0.88, transform: [{ scale: 0.99 }] },

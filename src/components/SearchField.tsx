@@ -56,7 +56,7 @@ export function SearchField({
           onSubmitEditing={onSubmit}
         />
         {value ? (
-          <Pressable hitSlop={10} onPress={() => onChangeText("")}>
+          <Pressable hitSlop={14} onPress={() => onChangeText("")}>
             <Ionicons name="close-circle" size={18} color={colors.mutedSoft} />
           </Pressable>
         ) : null}

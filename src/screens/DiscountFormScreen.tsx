@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -72,6 +73,45 @@ export function DiscountFormScreen() {
   const [expiresAt, setExpiresAt] = useState("");
   const [isActive, setIsActive] = useState(true);
 
+  const initialRef = useRef({
+    code: "",
+    description: "",
+    type: "percent" as "percent" | "fixed",
+    value: "",
+    minOrderAmount: "",
+    maxDiscountAmount: "",
+    usageLimit: "",
+    usageLimitPerUser: "1",
+    expiresAt: "",
+    isActive: true,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    code !== initialRef.current.code ||
+    description !== initialRef.current.description ||
+    type !== initialRef.current.type ||
+    value !== initialRef.current.value ||
+    minOrderAmount !== initialRef.current.minOrderAmount ||
+    maxDiscountAmount !== initialRef.current.maxDiscountAmount ||
+    usageLimit !== initialRef.current.usageLimit ||
+    usageLimitPerUser !== initialRef.current.usageLimitPerUser ||
+    expiresAt !== initialRef.current.expiresAt ||
+    isActive !== initialRef.current.isActive;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   const [meta, setMeta] = useState<{
     code: string;
     status: string;
@@ -100,6 +140,22 @@ export function DiscountFormScreen() {
         setUsageLimitPerUser(String(discount.usageLimitPerUser ?? 1));
         setExpiresAt(discount.expiresAt ?? "");
         setIsActive(discount.isActive);
+        initialRef.current = {
+          code: discount.code,
+          description: discount.description ?? "",
+          type: discount.type,
+          value: String(discount.value),
+          minOrderAmount: discount.minOrderAmount
+            ? String(discount.minOrderAmount)
+            : "",
+          maxDiscountAmount: discount.maxDiscountAmount
+            ? String(discount.maxDiscountAmount)
+            : "",
+          usageLimit: discount.usageLimit ? String(discount.usageLimit) : "",
+          usageLimitPerUser: String(discount.usageLimitPerUser ?? 1),
+          expiresAt: discount.expiresAt ?? "",
+          isActive: discount.isActive,
+        };
         setMeta({
           code: discount.code,
           status: discount.status,
@@ -128,6 +184,10 @@ export function DiscountFormScreen() {
     const numericValue = Number(value);
     if (!numericValue || numericValue < 1) {
       toast.error("مقدار تخفیف باید بزرگ‌تر از صفر باشد");
+      return;
+    }
+    if (type === "percent" && numericValue > 100) {
+      toast.error("درصد تخفیف نمی‌تواند بیشتر از ۱۰۰ باشد");
       return;
     }
     const perUser = Number(usageLimitPerUser || "1");
@@ -160,7 +220,7 @@ export function DiscountFormScreen() {
         await createDiscount({ ...payload, code: trimmedCode });
         toast.success("کد تخفیف ساخته شد");
       }
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -201,6 +261,9 @@ export function DiscountFormScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        pointerEvents={saving ? "none" : "auto"}
       >
         {meta ? (
           <View style={styles.summaryCard}>
@@ -391,6 +454,7 @@ export function DiscountFormScreen() {
             value={expiresAt}
             onChange={setExpiresAt}
             placeholder="بدون انقضا"
+            hint="تاریخ انقضای کد تخفیف"
           />
           <Text style={styles.hint}>
             اگر خالی بماند کد تاریخ انقضا ندارد و فقط با وضعیت و محدودیت استفاده
@@ -416,7 +480,13 @@ export function DiscountFormScreen() {
         <View style={styles.submitRow}>
           <Pressable
             style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (dirty) {
+                confirmExit();
+              } else {
+                navigation.goBack();
+              }
+            }}
             disabled={saving}
           >
             <Text style={styles.cancelText}>انصراف</Text>
@@ -453,7 +523,7 @@ const createStyles = (colors: ThemeColors) =>
     summaryCode: { color: colors.fg, fontSize: 15, fontWeight: "900", letterSpacing: 0.6 },
     summaryChips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: spacing.sm },
     summaryChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,
@@ -535,7 +605,7 @@ const createStyles = (colors: ThemeColors) =>
     optionGrid: { flexDirection: "row-reverse", gap: spacing.sm },
     option: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,

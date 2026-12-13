@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -60,9 +61,43 @@ export function UserFormScreen() {
   const [active, setActive] = useState(true);
   const [storeId, setStoreId] = useState<string | undefined>(undefined);
 
+  const initialRef = useRef({
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    role: "customer",
+    active: true,
+    storeId: undefined as string | undefined,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    firstName !== initialRef.current.firstName ||
+    lastName !== initialRef.current.lastName ||
+    email !== initialRef.current.email ||
+    phone !== initialRef.current.phone ||
+    role !== initialRef.current.role ||
+    active !== initialRef.current.active ||
+    storeId !== initialRef.current.storeId;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   React.useEffect(() => {
     if (isSuperAdmin && !isEdit && !storeId && selectedStore) {
       setStoreId(selectedStore.id);
+      initialRef.current = { ...initialRef.current, storeId: selectedStore.id };
     }
   }, [isSuperAdmin, isEdit, storeId, selectedStore]);
 
@@ -80,6 +115,15 @@ export function UserFormScreen() {
           setLoadedRole(found.role ?? "customer");
           setActive(found.isActive ?? true);
           setStoreId(found.storeId ?? undefined);
+          initialRef.current = {
+            firstName: found.firstName ?? "",
+            lastName: found.lastName ?? "",
+            email: found.email ?? "",
+            phone: found.phone ?? "",
+            role: found.role ?? "customer",
+            active: found.isActive ?? true,
+            storeId: found.storeId ?? undefined,
+          };
         }
       } catch (e) {
         notifyError(e);
@@ -150,7 +194,7 @@ export function UserFormScreen() {
         await createUser(data);
       }
       toast.success(isEdit ? "کاربر به‌روزرسانی شد" : "کاربر ساخته شد");
-      navigation.goBack();
+      setLeaving(true);
     } catch (e) {
       notifyError(e);
     } finally {
@@ -192,7 +236,7 @@ export function UserFormScreen() {
       <AdminHeader title={isEdit ? "ویرایش کاربر" : "کاربر جدید"} subtitle="اطلاعات کاربر" icon="people" showBack />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents={saving ? "none" : "auto"}>
           <View style={styles.field}>
             <Text style={styles.label}>نام</Text>
             <View style={styles.inputWrap}>

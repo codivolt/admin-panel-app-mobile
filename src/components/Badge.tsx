@@ -31,7 +31,7 @@ export function Badge({ label, color = "muted" }: BadgeProps) {
       ]}
     >
       <View style={[styles.dot, { backgroundColor: c.fg }]} />
-      <Text style={[styles.text, { color: c.fg }]}>{label}</Text>
+      <Text numberOfLines={1} style={[styles.text, { color: c.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -47,7 +47,7 @@ function withAlpha(hex: string, alpha: number) {
 
 const styles = StyleSheet.create({
   badge: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
     paddingHorizontal: 10,
@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: 1,
     alignSelf: "flex-start",
+    maxWidth: "100%",
   },
   dot: {
     width: 6,
@@ -64,5 +65,6 @@ const styles = StyleSheet.create({
   text: {
     fontSize: 11,
     fontWeight: "800",
+    flexShrink: 1,
   },
 });

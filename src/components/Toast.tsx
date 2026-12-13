@@ -98,7 +98,7 @@ function Bubble({
       <View style={[styles.accent, { backgroundColor: meta.color }]} />
       <Ionicons name={meta.icon} size={17} color={meta.color} />
       <Text style={styles.message}>{item.message}</Text>
-      <Pressable hitSlop={10} onPress={() => onDone(item.id)}>
+      <Pressable hitSlop={14} onPress={() => onDone(item.id)}>
         <Ionicons name="close" size={15} color={colors.muted} />
       </Pressable>
     </Animated.View>

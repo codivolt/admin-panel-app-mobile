@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -74,18 +74,29 @@ export function ProductsScreen() {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
 
-  const load = async (targetPage = page, mode: "initial" | "refresh" | "quiet" = "initial") => {
+  const load = async (
+    targetPage = page,
+    mode: "initial" | "refresh" | "quiet" = "initial",
+    q = search,
+  ) => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
-      const res: any = await getProducts(targetPage, 20);
+      const res: any = await getProducts(targetPage, 20, {
+        isActive: true,
+        search: q,
+      });
       setProducts(res.data ?? res ?? []);
       setTotalPages(Math.max(1, res.totalPages ?? 1));
       setTotal(res.total ?? (res.data ?? []).length);
       setPage(targetPage);
+      hasLoadedOnce.current = true;
     } catch {
-      // keep previous list on failure
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -93,9 +104,10 @@ export function ProductsScreen() {
   };
 
   useEffect(() => {
-    load(1, "initial");
+    const timer = setTimeout(() => load(1, "initial", search), 400);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [search]);
 
   const openNew = () => navigation.navigate("ProductCreate");
 
@@ -119,7 +131,6 @@ export function ProductsScreen() {
   const outOfStockCount = products.filter((p) => p.stock <= 0).length;
 
   const visible = products.filter((p) => {
-    if (search.trim() && !p.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
     if (filter === "inStock" && p.stock <= 0) return false;
     if (filter === "outOfStock" && p.stock > 0) return false;
     return true;
@@ -175,7 +186,7 @@ export function ProductsScreen() {
           </View>
           <View style={styles.heroStat}>
             <View style={[styles.heroStatDot, { backgroundColor: colors.secondary }]} />
-            <Text style={styles.heroStatValue}>{toFaDigits(products.length)}</Text>
+            <Text style={styles.heroStatValue}>{toFaDigits(visible.length)}</Text>
             <Text style={styles.heroStatLabel}>این صفحه</Text>
           </View>
         </View>
@@ -268,6 +279,14 @@ export function ProductsScreen() {
 
       {loading && products.length === 0 ? (
         <ListSkeleton count={4} leading="avatar" />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load(page, "initial")}
+        />
       ) : (
         <FlatList
           data={visible}
@@ -464,7 +483,7 @@ const createStyles = (colors: ThemeColors) =>
     heroStats: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,
@@ -487,7 +506,7 @@ const createStyles = (colors: ThemeColors) =>
       paddingBottom: 4,
     },
     chip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 5,
       paddingHorizontal: 10,
@@ -530,7 +549,7 @@ const createStyles = (colors: ThemeColors) =>
     price: { color: colors.primary, fontSize: 13, fontWeight: "700", marginTop: 2, textAlign: "right" },
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 6 },
     statusPill: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 7,
@@ -540,7 +559,7 @@ const createStyles = (colors: ThemeColors) =>
     statusDot: { width: 5, height: 5, borderRadius: 3 },
     statusText: { fontSize: 10, fontWeight: "800" },
     metaChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 7,

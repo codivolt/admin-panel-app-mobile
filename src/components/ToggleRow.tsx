@@ -66,5 +66,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: "#fff" },
-  knobOn: { transform: [{ translateX: 20 }] },
+  knobOn: { transform: [{ translateX: 18 }] },
 });

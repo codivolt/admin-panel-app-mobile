@@ -4,7 +4,7 @@
     "slug": "rollchi-admin",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#06060a",
     "assetBundlePatterns": ["**/*"],
     "ios": {

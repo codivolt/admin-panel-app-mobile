@@ -7,17 +7,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { notifyError, toast } from "../components/Toast";
-import { Text } from "../components/Typography";
-import { Input } from "../components/Input";
+import { Text, TextInput } from "../components/Typography";
 import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { PrimaryButton } from "../components/PrimaryButton";
+import { Input } from "../components/Input";
 import { radius, shadow, spacing, splashGradient, type ThemeColors } from "../theme";
 
 export function LoginScreen() {
@@ -26,6 +27,7 @@ export function LoginScreen() {
   const styles = createStyles(colors);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const insets = useSafeAreaInsets();
 
@@ -79,61 +81,101 @@ export function LoginScreen() {
         style={styles.inner}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.brandBlock}>
-          <LinearGradient
-            colors={[colors.primary, colors.accent]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.logoRing}
-          >
-            <View style={styles.logoInner}>
-              <Image
-                source={require("../../assets/rollchi-logo.webp")}
-                style={styles.logoImage}
-                resizeMode="contain"
-              />
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.brandBlock}>
+            <LinearGradient
+              colors={[colors.primary, colors.accent]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.logoRing}
+            >
+              <View style={styles.logoInner}>
+                <Image
+                  source={require("../../assets/rollchi-logo.webp")}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                />
+              </View>
+            </LinearGradient>
+            <Text display style={styles.brand}>رولچی</Text>
+            <Text style={styles.brandSub}>پنل مدیریت</Text>
+          </View>
+
+          <View style={styles.card}>
+            <LinearGradient
+              colors={["rgba(255,45,111,0.10)", "rgba(34,211,238,0.05)", "transparent"]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0.2, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+              colors={[colors.primary, colors.accent]}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 0 }}
+              style={styles.cardRim}
+            />
+            <Text display style={styles.cardTitle}>ورود به پنل</Text>
+            <Text style={styles.cardSub}>برای ادامه وارد حساب کاربری شوید</Text>
+
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>شماره موبایل</Text>
+              <View style={styles.fieldBox}>
+                <Ionicons name="call-outline" size={18} color={colors.muted} />
+                <TextInput
+                  style={styles.fieldInput}
+                  placeholder="09xxxxxxxxx"
+                  value={phone}
+                  onChangeText={setPhone}
+                  keyboardType="phone-pad"
+                  autoFocus
+                  returnKeyType="next"
+                  placeholderTextColor={colors.muted}
+                />
+              </View>
             </View>
-          </LinearGradient>
-          <Text display style={styles.brand}>رولچی</Text>
-          <Text style={styles.brandSub}>پنل مدیریت</Text>
-        </View>
 
-        <View style={styles.card}>
-          <LinearGradient
-            colors={["rgba(255,45,111,0.10)", "rgba(34,211,238,0.05)", "transparent"]}
-            start={{ x: 1, y: 0 }}
-            end={{ x: 0.2, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <LinearGradient
-            colors={[colors.primary, colors.accent]}
-            start={{ x: 1, y: 0 }}
-            end={{ x: 0, y: 0 }}
-            style={styles.cardRim}
-          />
-          <Text display style={styles.cardTitle}>ورود به پنل</Text>
-          <Text style={styles.cardSub}>برای ادامه وارد حساب کاربری شوید</Text>
+            <View style={styles.field}>
+              <Text style={styles.fieldLabel}>رمز عبور</Text>
+              <View style={styles.fieldBox}>
+                <Ionicons
+                  name={showPassword ? "lock-open-outline" : "lock-closed-outline"}
+                  size={18}
+                  color={colors.muted}
+                />
+                <TextInput
+                  key={showPassword ? "password-visible" : "password-hidden"}
+                  style={styles.fieldInput}
+                  placeholder="رمز عبور"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  returnKeyType="go"
+                  onSubmitEditing={onSubmit}
+                  placeholderTextColor={colors.muted}
+                />
+                <Pressable
+                  onPress={() => setShowPassword((value) => !value)}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "پنهان کردن رمز عبور" : "نمایش رمز عبور"}
+                  style={styles.eyeBtn}
+                >
+                  <Ionicons
+                    name={showPassword ? "eye-off-outline" : "eye-outline"}
+                    size={18}
+                    color={colors.muted}
+                  />
+                </Pressable>
+              </View>
+            </View>
 
-          <Input
-            label="شماره موبایل"
-            icon="call-outline"
-            placeholder="09xxxxxxxxx"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
-
-          <Input
-            label="رمز عبور"
-            icon="lock-closed-outline"
-            placeholder="رمز عبور"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-          />
-
-          <PrimaryButton label="ورود" onPress={onSubmit} loading={busy} disabled={busy} style={{ marginTop: spacing.sm }} />
-        </View>
+            <PrimaryButton label="ورود" onPress={onSubmit} loading={busy} disabled={busy} style={{ marginTop: spacing.sm }} />
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -155,7 +197,12 @@ const createStyles = (colors: ThemeColors) =>
     justifyContent: "center",
     zIndex: 10,
   },
-  inner: { flex: 1, justifyContent: "center", padding: spacing.xl },
+  inner: { flex: 1 },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: spacing.xl,
+  },
   topSplash: {
     position: "absolute",
     left: 0,
@@ -222,4 +269,19 @@ const createStyles = (colors: ThemeColors) =>
   },
   cardTitle: { fontSize: 24, lineHeight: 30 },
   cardSub: { color: colors.muted, fontSize: 13, marginTop: 4, marginBottom: spacing.lg },
+  field: { gap: 6, marginBottom: spacing.md },
+  fieldLabel: { fontSize: 12, fontWeight: "600", color: colors.muted },
+  fieldBox: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 46,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface2,
+    paddingHorizontal: 12,
+  },
+  fieldInput: { flex: 1, paddingVertical: 0, fontSize: 13 },
+  eyeBtn: { padding: 4 },
 });

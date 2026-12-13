@@ -14,7 +14,13 @@ export function BackButton({ onPress, icon = "arrow-back" }: BackButtonProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   return (
-    <Pressable style={styles.btn} onPress={onPress} accessibilityLabel="بازگشت">
+    <Pressable
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel="بازگشت"
+      onPress={onPress}
+      style={({ pressed }) => [styles.btn, pressed && styles.btnPressed]}
+    >
       <Ionicons name={icon} size={20} color={colors.fg} />
     </Pressable>
   );
@@ -31,4 +37,5 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       flexShrink: 0,
     },
+    btnPressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
   });

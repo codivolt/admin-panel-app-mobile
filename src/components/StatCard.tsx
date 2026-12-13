@@ -70,10 +70,10 @@ export function StatCard({
       </View>
 
       <Text
-        style={styles.value}
+        style={[styles.value, { fontSize: value.length > 16 ? 16 : value.length > 12 ? 20 : 28 }]}
         numberOfLines={1}
         adjustsFontSizeToFit
-        minimumFontScale={0.55}
+        minimumFontScale={0.5}
       >
         {value}
       </Text>
@@ -115,7 +115,7 @@ const createStyles = (colors: ThemeColors) =>
       opacity: 0.5,
     },
     top: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: spacing.md,
       marginBottom: spacing.md,
@@ -143,9 +143,11 @@ const createStyles = (colors: ThemeColors) =>
       fontSize: 28,
       fontWeight: "900",
       letterSpacing: -0.5,
+      width: "100%",
+      textAlign: "right",
     },
     hintRow: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 6,
       marginTop: 6,

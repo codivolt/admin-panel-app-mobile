@@ -22,6 +22,7 @@ interface JalaliDateFieldProps {
   value: string;
   onChange: (iso: string) => void;
   placeholder?: string;
+  hint?: string;
 }
 
 export function JalaliDateField({
@@ -29,6 +30,7 @@ export function JalaliDateField({
   value,
   onChange,
   placeholder = "انتخاب تاریخ",
+  hint,
 }: JalaliDateFieldProps) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -102,16 +104,24 @@ export function JalaliDateField({
       {open ? (
         <View style={styles.calendar}>
             <View style={styles.calendarHead}>
-              <Pressable style={styles.navBtn} onPress={() => moveMonth(1)}>
+              <Pressable
+                style={styles.navBtn}
+                onPress={() => moveMonth(1)}
+                accessibilityLabel="ماه بعد"
+              >
                 <Ionicons name="chevron-back" size={18} color={colors.fg} />
               </Pressable>
               <View style={styles.calendarTitleBlock}>
                 <Text style={styles.calendarTitle}>
                   {JALALI_MONTHS[view.jm - 1]} {toFaDigits(view.jy)}
                 </Text>
-                <Text style={styles.calendarHint}>تاریخ انقضای کد تخفیف</Text>
+                {hint ? <Text style={styles.calendarHint}>{hint}</Text> : null}
               </View>
-              <Pressable style={styles.navBtn} onPress={() => moveMonth(-1)}>
+              <Pressable
+                style={styles.navBtn}
+                onPress={() => moveMonth(-1)}
+                accessibilityLabel="ماه قبل"
+              >
                 <Ionicons name="chevron-forward" size={18} color={colors.fg} />
               </Pressable>
             </View>
@@ -240,8 +250,8 @@ const createStyles = (colors: ThemeColors) =>
       gap: spacing.sm,
     },
     navBtn: {
-      width: 36,
-      height: 36,
+      width: 40,
+      height: 40,
       borderRadius: radius.lg,
       backgroundColor: colors.surface2,
       alignItems: "center",
@@ -262,7 +272,7 @@ const createStyles = (colors: ThemeColors) =>
     daysGrid: { flexDirection: "row-reverse", flexWrap: "wrap", marginTop: 4 },
     dayCell: {
       width: `${100 / 7}%`,
-      height: 38,
+      height: 44,
       alignItems: "center",
       justifyContent: "center",
       borderRadius: radius.md,

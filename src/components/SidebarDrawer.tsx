@@ -33,6 +33,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: "برندها", icon: "business-outline", screen: "Brands" },
       { label: "انبارها", icon: "archive-outline", screen: "Warehouses" },
       { label: "محصولات", icon: "cube-outline", screen: "Products" },
+      { label: "محصولات ویژه", icon: "star-outline", screen: "FeaturedProducts" },
       { label: "فروش حضوری", icon: "cart-outline", screen: "Pos" },
       { label: "سفارش‌ها", icon: "receipt-outline", screen: "Orders" },
       { label: "کدهای تخفیف", icon: "pricetag-outline", screen: "Discounts" },
@@ -45,8 +46,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: "مقالات", icon: "document-text-outline", screen: "Articles" },
       { label: "کاربران", icon: "people-outline", screen: "Users" },
+      { label: "معرفی دوستان", icon: "gift-outline", screen: "Referral" },
       { label: "گزارش‌ها", icon: "shield-checkmark-outline", screen: "AuditLogs" },
       { label: "دسترسی‌ها", icon: "key-outline", screen: "Permissions" },
+      { label: "همه بخش‌ها", icon: "apps-outline", screen: "More" },
     ],
   },
 ];
@@ -84,7 +87,12 @@ export function SidebarContent() {
           <Text display style={s.brandName}>رولچی</Text>
           <Text style={s.brandSub}>پنل مدیریت</Text>
         </View>
-        <Pressable style={s.closeBtn} onPress={close}>
+        <Pressable
+          hitSlop={8}
+          accessibilityRole="button"
+          onPress={close}
+          style={({ pressed }) => [s.closeBtn, pressed && s.closeBtnPressed]}
+        >
           <Ionicons name="close" size={20} color={colors.muted} />
         </Pressable>
       </View>
@@ -156,13 +164,14 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     brandName: { fontSize: 20, color: colors.fg },
     brandSub: { color: colors.muted, fontSize: 11, marginTop: 1 },
     closeBtn: {
-      width: 32,
-      height: 32,
+      width: 36,
+      height: 36,
       borderRadius: radius.md,
       backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
     },
+    closeBtnPressed: { opacity: 0.55, transform: [{ scale: 0.92 }] },
     content: { padding: spacing.md, paddingBottom: spacing.xxl },
     scroll: { flex: 1 },
     group: { marginBottom: spacing.lg },
@@ -174,7 +183,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
       paddingHorizontal: spacing.sm,
     },
     item: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: spacing.md,
       paddingVertical: spacing.md,
@@ -191,7 +200,7 @@ const createStyles = (colors: ReturnType<typeof useTheme>["colors"]) =>
     },
     itemText: { flex: 1, color: colors.fg, fontSize: 14, fontWeight: "600" },
     logout: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: spacing.md,
       marginHorizontal: spacing.md,

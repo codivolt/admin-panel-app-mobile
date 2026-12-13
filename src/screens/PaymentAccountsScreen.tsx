@@ -40,6 +40,7 @@ export function PaymentAccountsScreen() {
   const styles = createStyles(colors);
   const navigation = useNavigation<Nav>();
   const focusedOnce = useRef(false);
+  const listRef = useRef<FlatList<any>>(null);
 
   const [items, setItems] = useState<PaymentAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,15 +48,20 @@ export function PaymentAccountsScreen() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const PAGE_SIZE = 8;
 
   const load = async (mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
       setItems(await getPaymentAccounts());
+      hasLoadedOnce.current = true;
     } catch {
       // the API layer already shows the error as a toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -168,7 +174,7 @@ export function PaymentAccountsScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.addBtnInner}
           >
-            <Ionicons name="add" size={16} color={colors.primary} />
+            <Ionicons name="add" size={16} color="#0b0b12" />
             <Text style={styles.addBtnText}>روش جدید</Text>
           </LinearGradient>
         </Pressable>
@@ -186,8 +192,17 @@ export function PaymentAccountsScreen() {
 
       {loading && items.length === 0 ? (
         <ListSkeleton count={3} lines={["48%", "70%"]} />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load("initial")}
+        />
       ) : (
         <FlatList
+          ref={listRef}
           data={paged}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={header}
@@ -276,7 +291,12 @@ export function PaymentAccountsScreen() {
             );
           }}
           ListFooterComponent={
-            <ListPager page={currentPage} pageCount={pageCount} onChange={setPage} />
+            <ListPager page={currentPage} pageCount={pageCount} onChange={(next) => {
+                const target = Math.min(Math.max(1, next), pageCount);
+                if (target === currentPage) return;
+                setPage(target);
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              }} />
           }
           ListEmptyComponent={
             <EmptyState
@@ -358,7 +378,7 @@ const createStyles = (colors: ThemeColors) =>
     heroStats: { flexDirection: "row-reverse", gap: 6, marginTop: spacing.md },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 4,

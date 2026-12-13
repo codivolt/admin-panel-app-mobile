@@ -1,15 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { LinearGradient } from "expo-linear-gradient";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
+  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -44,6 +41,35 @@ export function BrandFormScreen() {
   const [isActive, setIsActive] = useState(true);
   const [logo, setLogo] = useState<string | null>(null);
 
+  const initialRef = useRef({
+    name: "",
+    slug: "",
+    description: "",
+    isActive: true,
+    logo: null as string | null,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    slug !== initialRef.current.slug ||
+    description !== initialRef.current.description ||
+    isActive !== initialRef.current.isActive ||
+    logo !== initialRef.current.logo;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
@@ -54,6 +80,13 @@ export function BrandFormScreen() {
         setDescription(b?.description ?? "");
         setIsActive(b?.isActive ?? true);
         setLogo(b?.logo ?? b?.imageUrl ?? null);
+        initialRef.current = {
+          name: b?.name ?? "",
+          slug: b?.slug ?? "",
+          description: b?.description ?? "",
+          isActive: b?.isActive ?? true,
+          logo: b?.logo ?? b?.imageUrl ?? null,
+        };
       } catch (e) {
         notifyError(e);
       } finally {
@@ -105,7 +138,7 @@ export function BrandFormScreen() {
       if (isEdit && id) await updateBrand(id, payload);
       else await createBrand(payload);
       toast.success(isEdit ? "برند به‌روزرسانی شد" : "برند ساخته شد");
-      navigation.goBack();
+      setLeaving(true);
     } catch (e) {
       notifyError(e);
     } finally {
@@ -131,11 +164,11 @@ export function BrandFormScreen() {
       <AdminHeader title={isEdit ? "ویرایش برند" : "برند جدید"} subtitle="اطلاعات برند" icon="business" showBack />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents={saving ? "none" : "auto"}>
           <ImagePickerField imageUri={preview} onPress={pickLogo} label="افزودن لوگوی برند" hint="JPG یا PNG – اختیاری" style={styles.imagePicker} />
 
           <View style={styles.field}>
-            <Text style={styles.label}>نام برند</Text>
+            <Text style={styles.label}>نام برند *</Text>
             <View style={styles.inputWrap}>
               <TextInput style={styles.input} placeholder="مثلاً سامسونگ" value={name} onChangeText={setName} />
             </View>

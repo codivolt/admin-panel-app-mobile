@@ -68,11 +68,14 @@ export function DiscountsScreen() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const [stats, setStats] = useState<DiscountStats | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Discount | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = async (mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
@@ -85,8 +88,10 @@ export function DiscountsScreen() {
       setItems(res.data);
       setTotal(res.total);
       setTotalPages(Math.max(1, res.totalPages));
+      hasLoadedOnce.current = true;
     } catch {
       // the API layer already shows the error as a toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -233,7 +238,7 @@ export function DiscountsScreen() {
             end={{ x: 1, y: 1 }}
             style={styles.addFabInner}
           >
-            <Ionicons name="add" size={22} color={colors.primary} />
+            <Ionicons name="add" size={22} color="#0b0b12" />
           </LinearGradient>
         </Pressable>
       </View>
@@ -281,6 +286,14 @@ export function DiscountsScreen() {
 
       {loading && items.length === 0 ? (
         <ListSkeleton count={3} lines={["40%", "72%", "55%"]} />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load("initial")}
+        />
       ) : (
         <FlatList
           ref={listRef}
@@ -465,7 +478,7 @@ const createStyles = (colors: ThemeColors) =>
     heroStats: { flexDirection: "row-reverse", gap: 6, marginTop: spacing.md },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 4,
@@ -559,7 +572,7 @@ const createStyles = (colors: ThemeColors) =>
 
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 8 },
     metaChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -79,18 +79,26 @@ export function UsersScreen() {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
 
-  const load = async (targetPage = page, mode: "initial" | "refresh" | "quiet" = "initial") => {
+  const load = async (
+    targetPage = page,
+    mode: "initial" | "refresh" | "quiet" = "initial",
+    q = search,
+  ) => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
-      const res: any = await getUsers(targetPage, PAGE_SIZE);
+      const res: any = await getUsers(targetPage, PAGE_SIZE, q);
       setUsers(res?.data ?? []);
       setTotalPages(Math.max(1, res?.totalPages ?? 1));
       setTotal(res?.total ?? (res?.data ?? []).length);
       setPage(targetPage);
+      hasLoadedOnce.current = true;
     } catch {
-      // keep previous list on failure
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -98,9 +106,10 @@ export function UsersScreen() {
   };
 
   useEffect(() => {
-    load(1, "initial");
+    const timer = setTimeout(() => load(1, "initial", search), 400);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [search]);
 
   const toggle = async (u: User) => {
     setBusyId(u.id);
@@ -117,8 +126,6 @@ export function UsersScreen() {
   const activeCount = users.filter((u) => u.isActive).length;
 
   const visible = users.filter((u) => {
-    const name = [u.firstName, u.lastName].filter(Boolean).join(" ") || u.phone || "کاربر";
-    if (search.trim() && !name.toLowerCase().includes(search.trim().toLowerCase()) && !(u.phone ?? "").includes(search.trim())) return false;
     if (filter === "active" && !u.isActive) return false;
     if (filter === "inactive" && u.isActive) return false;
     return true;
@@ -221,6 +228,14 @@ export function UsersScreen() {
 
       {loading && users.length === 0 ? (
         <ListSkeleton count={4} leading="avatar" />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load(page, "initial")}
+        />
       ) : (
         <FlatList
           data={visible}
@@ -347,14 +362,14 @@ const createStyles = (colors: ThemeColors) =>
     heroNumber: { fontFamily: "Vazirmatn_900Black", color: colors.fg, fontSize: 40, lineHeight: 46 },
     heroUnit: { color: colors.fgSoft, fontSize: 13, fontWeight: "700", marginBottom: 7 },
     heroStats: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    heroStat: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.heroChipBg, borderWidth: 1, borderColor: colors.heroChipBorder },
+    heroStat: { flex: 1, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.heroChipBg, borderWidth: 1, borderColor: colors.heroChipBorder },
     heroStatDot: { width: 5, height: 5, borderRadius: 3 },
     heroStatValue: { color: colors.fg, fontSize: 12.5, fontWeight: "800" },
     heroStatLabel: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
     ctaWrap: { marginTop: spacing.lg, borderRadius: radius.xl, overflow: "hidden" },
 
     filters: { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 4 },
-    chip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    chip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     chipActive: { backgroundColor: colors.primarySoft, borderColor: "rgba(255,45,111,0.4)" },
     chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
     chipTextActive: { color: colors.primary },
@@ -372,15 +387,15 @@ const createStyles = (colors: ThemeColors) =>
     name: { color: colors.fg, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
     phone: { color: colors.muted, fontSize: 11, marginTop: 2, textAlign: "right" },
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 6 },
-    statusPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full },
+    statusPill: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full },
     statusDot: { width: 5, height: 5, borderRadius: 3 },
     statusText: { fontSize: 10, fontWeight: "800" },
-    metaChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.md, backgroundColor: colors.surface2, maxWidth: 150 },
+    metaChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.md, backgroundColor: colors.surface2, maxWidth: 150 },
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
     lockedChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: spacing.sm,

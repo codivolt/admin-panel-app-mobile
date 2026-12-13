@@ -444,6 +444,7 @@ export function WarehouseDetailScreen() {
                   <ListActionButton
                     icon="checkmark"
                     tone="success"
+                    accessibilityLabel="ذخیره تعداد"
                     onPress={() => void saveQuantity(item)}
                     disabled={!dirty}
                     loading={savingId === item.productId}
@@ -678,7 +679,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,
@@ -787,7 +788,7 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: spacing.sm,
     },
     chip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,
@@ -813,12 +814,17 @@ const createStyles = (colors: ThemeColors) =>
       fontWeight: "700",
     },
     quantityControls: {
+      flex: 1,
       flexDirection: "row-reverse",
       alignItems: "center",
+      justifyContent: "flex-end",
       gap: 6,
     },
     quantityInput: {
-      width: 74,
+      minWidth: 74,
+      maxWidth: 180,
+      flexGrow: 1,
+      flexShrink: 1,
       height: 38,
       borderRadius: radius.md,
       borderWidth: 1,

@@ -130,7 +130,8 @@ export function AdminHeader({
           {showBack ? <BackButton onPress={() => navigation.goBack()} /> : null}
           <View style={styles.spacer} />
           <Pressable
-            style={styles.iconBtn}
+            hitSlop={6}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
             onPress={() => navigation.navigate("Notifications")}
             accessibilityLabel="اعلان‌ها"
           >
@@ -144,7 +145,8 @@ export function AdminHeader({
             ) : null}
           </Pressable>
           <Pressable
-            style={styles.iconBtn}
+            hitSlop={6}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
             onPress={toggle}
             accessibilityLabel={isDark ? "حالت روشن" : "حالت تاریک"}
           >
@@ -155,7 +157,8 @@ export function AdminHeader({
             />
           </Pressable>
           <Pressable
-            style={styles.iconBtn}
+            hitSlop={6}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}
             onPress={sidebar.toggle}
             accessibilityLabel="منو"
           >
@@ -294,6 +297,7 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
       flexShrink: 0,
     },
+    iconBtnPressed: { opacity: 0.6, transform: [{ scale: 0.94 }] },
     badge: {
       position: "absolute",
       top: -4,

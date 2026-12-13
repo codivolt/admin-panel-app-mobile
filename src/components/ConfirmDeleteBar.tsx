@@ -34,7 +34,12 @@ export function ConfirmDeleteBar({
       </View>
       <View style={styles.actions}>
         <Pressable
-          style={[styles.button, { backgroundColor: colors.danger }]}
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: colors.danger },
+            pressed && !busy && styles.buttonPressed,
+            busy && styles.buttonBusy,
+          ]}
           onPress={onConfirm}
           disabled={busy}
         >
@@ -47,13 +52,15 @@ export function ConfirmDeleteBar({
           )}
         </Pressable>
         <Pressable
-          style={[
+          style={({ pressed }) => [
             styles.button,
             {
               backgroundColor: colors.surface2,
               borderWidth: 1,
               borderColor: colors.border,
             },
+            pressed && !busy && styles.buttonPressed,
+            busy && styles.buttonBusy,
           ]}
           onPress={onCancel}
           disabled={busy}
@@ -88,10 +95,13 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row-reverse", gap: spacing.sm },
   button: {
     flex: 1,
+    minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 9,
     borderRadius: radius.md,
   },
+  buttonPressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
+  buttonBusy: { opacity: 0.55 },
   buttonText: { fontSize: 11.5, fontWeight: "800" },
 });

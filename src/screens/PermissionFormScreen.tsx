@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { createPermission } from "../api/client";
 import { AdminHeader } from "../components/AdminHeader";
@@ -52,6 +52,22 @@ export function PermissionFormScreen() {
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const dirty = !!(group || action || name || description);
+  const [leaving, setLeaving] = useState(false);
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   const submit = async () => {
     const g = group.trim();
     const a = action.trim();
@@ -68,7 +84,7 @@ export function PermissionFormScreen() {
     try {
       await createPermission({ key, name: name.trim(), description: description.trim() || undefined });
       toast.success("ویژگی مجاز ایجاد شد");
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -80,7 +96,7 @@ export function PermissionFormScreen() {
     <View style={styles.screen}>
       <AdminHeader title="ویژگی مجاز جدید" subtitle="تعریف ویژگی مجاز جدید" icon="key" showBack />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents={saving ? "none" : "auto"}>
           <Text style={styles.fieldLabel}>گروه ویژگی *</Text>
           <View style={styles.chipWrap}>
             {Object.entries(GROUP_LABELS).map(([value, label]) => (
@@ -88,6 +104,8 @@ export function PermissionFormScreen() {
                 key={value}
                 style={[styles.selectChip, group === value && styles.selectChipActive]}
                 onPress={() => setGroup(value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: group === value }}
               >
                 <Text style={[styles.selectChipText, group === value && styles.selectChipTextActive]}>
                   {label}
@@ -103,6 +121,8 @@ export function PermissionFormScreen() {
                 key={act.value}
                 style={[styles.selectChip, action === act.value && styles.selectChipActive]}
                 onPress={() => setAction(act.value)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: action === act.value }}
               >
                 <Text style={[styles.selectChipText, action === act.value && styles.selectChipTextActive]}>
                   {act.label}

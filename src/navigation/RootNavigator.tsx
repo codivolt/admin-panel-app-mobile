@@ -32,6 +32,10 @@ import { ProductFormScreen } from "../screens/ProductFormScreen";
 import { UsersScreen } from "../screens/UsersScreen";
 import { UserFormScreen } from "../screens/UserFormScreen";
 import { UserDetailScreen } from "../screens/UserDetailScreen";
+import { FeaturedProductsScreen } from "../screens/FeaturedProductsScreen";
+import { ReferralScreen } from "../screens/ReferralScreen";
+import { MoreScreen } from "../screens/MoreScreen";
+import { CategoryWizardScreen } from "../screens/CategoryWizardScreen";
 import { AuditLogsScreen } from "../screens/AuditLogsScreen";
 import { PermissionsScreen } from "../screens/PermissionsScreen";
 import { PermissionFormScreen } from "../screens/PermissionFormScreen";
@@ -69,6 +73,10 @@ export function RootNavigator() {
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen name="AuditLogs" component={AuditLogsScreen} />
       <Stack.Screen name="Permissions" component={PermissionsScreen} />
+      <Stack.Screen name="FeaturedProducts" component={FeaturedProductsScreen} options={{ title: "محصولات ویژه" }} />
+      <Stack.Screen name="Referral" component={ReferralScreen} options={{ title: "معرفی دوستان" }} />
+      <Stack.Screen name="More" component={MoreScreen} options={{ title: "همه بخش‌ها" }} />
+      <Stack.Screen name="CategoryWizard" component={CategoryWizardScreen} options={{ title: "ساخت مرحله‌ای دسته‌بندی" }} />
       <Stack.Screen name="PermissionCreate" component={PermissionFormScreen} options={{ title: "ویژگی مجاز جدید" }} />
 
       <Stack.Screen name="CategoryCreate" component={CategoryFormScreen} options={{ title: "دسته‌بندی جدید" }} />

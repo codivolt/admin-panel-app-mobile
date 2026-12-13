@@ -37,6 +37,7 @@ export function WarehousesScreen() {
   const styles = createStyles(colors);
   const navigation = useNavigation<Nav>();
   const focusedOnce = useRef(false);
+  const listRef = useRef<FlatList<any>>(null);
 
   const [items, setItems] = useState<Warehouse[]>([]);
   const [search, setSearch] = useState("");
@@ -45,18 +46,22 @@ export function WarehousesScreen() {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
 
   const load = async (
     q = search,
     mode: "initial" | "refresh" | "quiet" = "initial",
   ) => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
       const res = await getWarehouses(1, 100, q);
       setItems(res.data ?? []);
+      hasLoadedOnce.current = true;
     } catch {
-      // keep previous list on failure
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -223,8 +228,17 @@ export function WarehousesScreen() {
 
       {loading && items.length === 0 ? (
         <ListSkeleton count={3} lines={["55%", "80%"]} />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load(search, "initial")}
+        />
       ) : (
         <FlatList
+          ref={listRef}
           data={paged}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={header}
@@ -331,7 +345,12 @@ export function WarehousesScreen() {
             <ListPager
               page={currentPage}
               pageCount={pageCount}
-              onChange={setPage}
+              onChange={(next) => {
+                const target = Math.min(Math.max(1, next), pageCount);
+                if (target === currentPage) return;
+                setPage(target);
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              }}
             />
           }
           ListEmptyComponent={
@@ -451,7 +470,7 @@ const createStyles = (colors: ThemeColors) =>
     },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,
@@ -532,7 +551,7 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: spacing.sm,
     },
     chip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,

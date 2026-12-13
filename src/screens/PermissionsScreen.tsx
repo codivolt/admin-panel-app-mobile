@@ -21,6 +21,7 @@ import { useAuth } from "../context/AuthContext";
 import type { RootStackParamList } from "../navigation/types";
 import { useTheme } from "../context/ThemeContext";
 import { notifyError, toast } from "../components/Toast";
+import { toFaDigits } from "../utils/format";
 import { radius, shadow, spacing, type ThemeColors } from "../theme";
 
 type RoleKey = "customer" | "courier" | "admin" | "super_admin";
@@ -274,7 +275,7 @@ export function PermissionsScreen() {
           <Text style={styles.roleDesc}>{ROLES.find((r) => r.value === role)?.description}</Text>
           <View style={styles.saveRow}>
             <Text style={styles.countText}>
-              {selected.length} از {permissions.length} ویژگی
+              {toFaDigits(selected.length)} از {toFaDigits(permissions.length)} ویژگی
             </Text>
             <PrimaryButton
               label="ذخیره دسترسی‌ها"
@@ -421,7 +422,7 @@ const createStyles = (colors: ThemeColors) =>
       gap: spacing.sm,
       ...shadow.card,
     },
-    roleRow: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.xs },
+    roleRow: { flexDirection: "row-reverse", gap: spacing.sm, paddingVertical: spacing.xs },
     roleChip: {
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm,

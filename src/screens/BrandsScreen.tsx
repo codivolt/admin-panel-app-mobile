@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -61,15 +61,19 @@ export function BrandsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
 
   const load = async (q = search, mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
       const res = await getBrands(1, 100, q);
       setBrands(res.data ?? []);
+      hasLoadedOnce.current = true;
     } catch {
-      // keep previous list on failure
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -222,6 +226,14 @@ export function BrandsScreen() {
 
       {loading && brands.length === 0 ? (
         <ListSkeleton count={4} leading="avatar" />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load(search, "initial")}
+        />
       ) : (
         <FlatList
           data={paged}
@@ -368,14 +380,14 @@ const createStyles = (colors: ThemeColors) =>
     heroNumber: { fontFamily: "Vazirmatn_900Black", color: colors.fg, fontSize: 40, lineHeight: 46 },
     heroUnit: { color: colors.fgSoft, fontSize: 13, fontWeight: "700", marginBottom: 7 },
     heroStats: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
-    heroStat: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.heroChipBg, borderWidth: 1, borderColor: colors.heroChipBorder },
+    heroStat: { flex: 1, flexDirection: "row-reverse", alignItems: "center", justifyContent: "center", gap: 5, paddingVertical: 8, borderRadius: radius.md, backgroundColor: colors.heroChipBg, borderWidth: 1, borderColor: colors.heroChipBorder },
     heroStatDot: { width: 5, height: 5, borderRadius: 3 },
     heroStatValue: { color: colors.fg, fontSize: 12.5, fontWeight: "800" },
     heroStatLabel: { color: colors.muted, fontSize: 10.5, fontWeight: "600" },
     ctaWrap: { marginTop: spacing.lg, borderRadius: radius.xl, overflow: "hidden" },
 
     filters: { flexDirection: "row-reverse", flexWrap: "wrap", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 4 },
-    chip: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+    chip: { flexDirection: "row-reverse", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
     chipActive: { backgroundColor: colors.primarySoft, borderColor: "rgba(255,45,111,0.4)" },
     chipText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
     chipTextActive: { color: colors.primary },
@@ -393,10 +405,10 @@ const createStyles = (colors: ThemeColors) =>
     name: { color: colors.fg, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
     slug: { color: colors.muted, fontSize: 10.5, fontWeight: "600", marginTop: 2, textAlign: "right" },
     metaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 6 },
-    statusPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full },
+    statusPill: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.full },
     statusDot: { width: 5, height: 5, borderRadius: 3 },
     statusText: { fontSize: 10, fontWeight: "800" },
-    metaChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.md, backgroundColor: colors.surface2, maxWidth: 180 },
+    metaChip: { flexDirection: "row-reverse", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: radius.md, backgroundColor: colors.surface2, maxWidth: 180 },
     metaText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
 
     actions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },

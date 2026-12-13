@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -11,6 +11,7 @@ import {
 
 import { getDashboardStats, getProducts, getUsers } from "../api/client";
 import { AdminHeader } from "../components/AdminHeader";
+import { EmptyState } from "../components/EmptyState";
 import { StatCard } from "../components/StatCard";
 import { Text } from "../components/Typography";
 import { useTheme } from "../context/ThemeContext";
@@ -18,33 +19,55 @@ import { radius, shadow, spacing, splashGradient, type ThemeColors } from "../th
 import { formatPrice, toFaDigits } from "../utils/format";
 import { JALALI_MONTHS, todayJalali } from "../utils/jalali";
 
-const STATUS_COLORS: Record<string, string> = {
-  "در انتظار": "#FBBF24",
-  "در حال پردازش": "#22D3EE",
-  "ارسال شده": "#FF2D6F",
-  "تحویل شده": "#34D399",
-  "لغو شده": "#F87171",
-  "ناموفق": "#F87171",
+const statusColors = (colors: ThemeColors): Record<string, string> => ({
+  "در انتظار": colors.warning,
+  "در حال پردازش": colors.info,
+  "ارسال شده": colors.primary,
+  "تحویل شده": colors.success,
+  "لغو شده": colors.danger,
+  "ناموفق": colors.danger,
+});
+
+const withAlpha = (hex: string, alpha: number) => {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
 };
 
-const PIE_COLORS = ["#FF2D6F", "#22D3EE", "#FFD43B", "#D61454", "#0891B2", "#F59E0B"];
+const pieColors = (colors: ThemeColors) => [
+  colors.primary,
+  colors.secondary,
+  colors.accent,
+  colors.primary600,
+  colors.secondary600,
+  colors.accent600,
+];
 
 export function DashboardScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const d = await getDashboardStats();
+      setStats(d);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const d = await getDashboardStats();
-        setStats(d);
-      } catch {} finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    void load();
+  }, [load]);
 
   const summary = stats?.summary;
   const salesData: { date: string; revenue: number }[] = (stats?.salesOverTime ?? []).slice(-14);
@@ -92,6 +115,14 @@ export function DashboardScreen() {
       />
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View>
+      ) : failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="آمار بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={load}
+        />
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <View style={styles.hero}>
@@ -180,7 +211,12 @@ export function DashboardScreen() {
               </View>
             ) : null}
             {salesData.length > 0 ? (
-              <View style={styles.barChart}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.barScroll}
+                contentContainerStyle={styles.barChart}
+              >
                 {salesData.map((s, i) => (
                   <View key={i} style={styles.barColumn}>
                     <Text style={styles.barColumnValue} numberOfLines={1}>
@@ -200,7 +236,7 @@ export function DashboardScreen() {
                     <Text style={styles.barColumnLabel}>{s.date.slice(8)}</Text>
                   </View>
                 ))}
-              </View>
+              </ScrollView>
             ) : (
               <Text style={styles.emptyText}>داده‌ای موجود نیست</Text>
             )}
@@ -208,37 +244,85 @@ export function DashboardScreen() {
 
           {sectionHead("trophy-outline", "پرفروش‌ترین محصولات", "تعداد فروش هر محصول")}
           <View style={styles.card}>
-            {bestSellers.map((p, i) => (
-              <View key={i} style={styles.bestRow}>
-                <View style={styles.rank}>
-                  <Text style={styles.rankText}>{toFaDigits(i + 1)}</Text>
+            {bestSellers.length > 0 ? (
+              <>
+                <View style={styles.podiumRow}>
+                  {bestSellers.slice(0, 3).map((p, i) => {
+                    const medal = ["#F5B301", "#B8C0CC", "#C97A40"][i];
+                    return (
+                      <View key={i} style={styles.podiumCard}>
+                        <LinearGradient
+                          colors={[withAlpha(medal, 0.22), withAlpha(medal, 0.04)]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 1 }}
+                          style={StyleSheet.absoluteFill}
+                        />
+                        <View style={[styles.medal, { backgroundColor: medal }]}>
+                          <Ionicons name="trophy" size={13} color="#1b1206" />
+                        </View>
+                        <Text style={[styles.podiumRank, { color: medal }]}>
+                          {toFaDigits(i + 1)}
+                        </Text>
+                        <Text style={styles.podiumName}>
+                          {p.name}
+                        </Text>
+                        <Text style={styles.podiumQty}>
+                          {toFaDigits(p.quantitySold)} عدد
+                        </Text>
+                      </View>
+                    );
+                  })}
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.bestName} numberOfLines={1}>{p.name}</Text>
-                  <View style={styles.barTrack}>
-                    <LinearGradient
-                      colors={[colors.secondary, colors.secondary600]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 0 }}
-                      style={[styles.barFill, { width: `${Math.max(5, (p.quantitySold / maxQty) * 100)}%` }]}
-                    />
+
+                {bestSellers.slice(3).map((p, i) => (
+                  <View key={i} style={styles.bestRow}>
+                    <View style={styles.rank}>
+                      <Text style={styles.rankText}>{toFaDigits(i + 4)}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <View style={styles.bestNameRow}>
+                        <Text style={styles.bestName}>
+                          {p.name}
+                        </Text>
+                        <Text style={styles.bestQty}>
+                          {toFaDigits(p.quantitySold)} عدد
+                        </Text>
+                      </View>
+                      <View style={styles.barTrack}>
+                        <LinearGradient
+                          colors={[colors.secondary, colors.secondary600]}
+                          start={{ x: 0, y: 0 }}
+                          end={{ x: 1, y: 0 }}
+                          style={[
+                            styles.barFill,
+                            {
+                              width: `${Math.max(5, (p.quantitySold / maxQty) * 100)}%`,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
                   </View>
-                </View>
-                <Text style={styles.bestQty}>{toFaDigits(p.quantitySold)} عدد</Text>
-              </View>
-            ))}
-            {bestSellers.length === 0 ? <Text style={styles.emptyText}>فروشی ثبت نشده</Text> : null}
+                ))}
+              </>
+            ) : (
+              <Text style={styles.emptyText}>فروشی ثبت نشده</Text>
+            )}
           </View>
 
           {sectionHead("pie-chart-outline", "وضعیت سفارش‌ها", "درصد هر وضعیت از کل سفارش‌ها")}
           <View style={styles.card}>
             {statusData.map((s, i) => {
               const pct = Math.round((s.value / totalStatus) * 100);
-              const col = STATUS_COLORS[s.name] ?? PIE_COLORS[i % PIE_COLORS.length];
+              const status = statusColors(colors);
+              const pie = pieColors(colors);
+              const col = status[s.name] ?? pie[i % pie.length];
               return (
                 <View key={i} style={styles.statusRow}>
                   <View style={[styles.dot, { backgroundColor: col }]} />
-                  <Text style={styles.statusName}>{s.name}</Text>
+                  <Text style={styles.statusName} numberOfLines={1}>
+                  {s.name}
+                </Text>
                   <View style={styles.statusBar}>
                     <View style={[styles.statusFill, { width: `${pct}%`, backgroundColor: col }]} />
                   </View>
@@ -249,20 +333,63 @@ export function DashboardScreen() {
             {statusData.length === 0 ? <Text style={styles.emptyText}>سفارشی موجود نیست</Text> : null}
           </View>
 
-          {sectionHead("list-outline", "جدول محصولات پرفروش")}
+          {sectionHead("list-outline", "جدول محصولات پرفروش", "رتبه‌بندی بر اساس تعداد فروش")}
           <View style={styles.card}>
-            <View style={styles.tableHead}>
-              <Text style={[styles.tableCell, styles.tableHeadText]}>محصول</Text>
-              <Text style={[styles.tableCell, styles.tableHeadText]}>تعداد</Text>
-              <Text style={[styles.tableCell, styles.tableHeadText]}>مبلغ فروش</Text>
-            </View>
-            {(stats?.bestSellingProducts ?? []).map((p: any, i: number) => (
-              <View key={i} style={styles.tableRow}>
-                <Text style={[styles.tableCell, styles.tableName]} numberOfLines={1}>{p.name}</Text>
-                <Text style={[styles.tableCell, styles.tableCenter]}>{toFaDigits(p.quantitySold)}</Text>
-                <Text style={[styles.tableCell, styles.tableCenter]}>{formatPrice(p.revenue)} تومان</Text>
+            <View style={styles.tableTopRow}>
+              <View style={styles.tableHeadPill}>
+                <Ionicons name="podium-outline" size={14} color={colors.primary} />
+                <Text style={styles.tableHeadPillText}>رتبه‌بندی فروش</Text>
               </View>
-            ))}
+              <Text style={styles.tableCount}>
+                {toFaDigits((stats?.bestSellingProducts ?? []).length)} محصول
+              </Text>
+            </View>
+
+            {(stats?.bestSellingProducts ?? []).length === 0 ? (
+              <Text style={styles.emptyText}>فروشی ثبت نشده</Text>
+            ) : (
+              (stats?.bestSellingProducts ?? []).map((p: any, i: number) => {
+                const medal = ["#F5B301", "#B8C0CC", "#C97A40"][i];
+                return (
+                  <View key={i} style={styles.tableRow}>
+                    <View
+                      style={[
+                        styles.tableRank,
+                        medal
+                          ? { backgroundColor: withAlpha(medal, 0.18), borderColor: medal }
+                          : { backgroundColor: colors.surface2, borderColor: colors.border },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.tableRankText,
+                          { color: medal ?? colors.muted },
+                        ]}
+                      >
+                        {toFaDigits(i + 1)}
+                      </Text>
+                    </View>
+                    <View style={styles.tableInfo}>
+                      <Text style={styles.tableProductName}>{p.name}</Text>
+                      <View style={styles.tableMetaRow}>
+                        <View style={styles.tableChip}>
+                          <Ionicons name="cube-outline" size={11} color={colors.secondary} />
+                          <Text style={styles.tableChipText}>
+                            {toFaDigits(p.quantitySold)} عدد
+                          </Text>
+                        </View>
+                        <View style={styles.tableChip}>
+                          <Ionicons name="cash-outline" size={11} color={colors.success} />
+                          <Text style={styles.tableChipText}>
+                            {formatPrice(p.revenue)} تومان
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })
+            )}
           </View>
         </ScrollView>
       )}
@@ -362,12 +489,11 @@ const createStyles = (colors: ThemeColors) =>
     heroChipDot: { width: 6, height: 6, borderRadius: 3 },
     heroChipText: { color: colors.fgSoft, fontSize: 10.5, fontWeight: "700" },
     statsGrid: {
-      flexDirection: "row-reverse",
-      flexWrap: "wrap",
+      flexDirection: "column",
       gap: spacing.md,
       marginTop: spacing.lg,
     },
-    statCell: { width: "47.5%", flexGrow: 1 },
+    statCell: { width: "100%" },
     sectionHead: {
       flexDirection: "row-reverse",
       alignItems: "center",
@@ -400,6 +526,55 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.lg,
       ...shadow.card,
     },
+    podiumRow: {
+      flexDirection: "row-reverse",
+      gap: spacing.sm,
+      marginBottom: spacing.lg,
+    },
+    podiumCard: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: "center",
+      gap: 5,
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.sm,
+      borderRadius: radius.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface2,
+      overflow: "hidden",
+    },
+    medal: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    podiumRank: {
+      fontSize: 18,
+      fontWeight: "900",
+      lineHeight: 22,
+    },
+    podiumName: {
+      color: colors.fgSoft,
+      fontSize: 11,
+      fontWeight: "700",
+      textAlign: "center",
+      lineHeight: 16,
+    },
+    podiumQty: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "700",
+    },
+    bestNameRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: spacing.sm,
+      marginBottom: 5,
+    },
     barTrack: {
       flex: 1,
       height: 10,
@@ -408,7 +583,7 @@ const createStyles = (colors: ThemeColors) =>
       overflow: "hidden",
     },
     barFill: { height: "100%", borderRadius: 5 },
-    bestRow: { flexDirection: "row", alignItems: "center", marginBottom: 12, gap: 10 },
+    bestRow: { flexDirection: "row-reverse", alignItems: "center", marginBottom: 12, gap: 10 },
     rank: {
       width: 26,
       height: 26,
@@ -418,29 +593,75 @@ const createStyles = (colors: ThemeColors) =>
       justifyContent: "center",
     },
     rankText: { color: colors.primary, fontSize: 12, fontWeight: "900" },
-    bestName: { color: colors.fgSoft, fontSize: 12, fontWeight: "600", marginBottom: 5 },
-    bestQty: { color: colors.primary, fontSize: 14, fontWeight: "800", width: 32, textAlign: "center" },
-    statusRow: { flexDirection: "row", alignItems: "center", marginBottom: 12, gap: 8 },
+    bestName: { flex: 1, color: colors.fgSoft, fontSize: 12, fontWeight: "600" },
+    bestQty: { color: colors.primary, fontSize: 12, fontWeight: "800" },
+    statusRow: { flexDirection: "row-reverse", alignItems: "center", marginBottom: 12, gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 5 },
     statusName: { color: colors.fgSoft, fontSize: 12, width: 100 },
     statusBar: { flex: 1, height: 8, backgroundColor: colors.surface2, borderRadius: 4, overflow: "hidden" },
     statusFill: { height: "100%", borderRadius: 4 },
     statusPct: { color: colors.muted, fontSize: 10, width: 58, textAlign: "center" },
-    tableHead: { flexDirection: "row", paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
-    tableRow: { flexDirection: "row", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
-    tableCell: { flex: 1, fontSize: 12 },
-    tableHeadText: { color: colors.muted, fontWeight: "700" },
-    tableName: { color: colors.fg, fontWeight: "700" },
-    tableCenter: { color: colors.fgSoft, textAlign: "center", fontWeight: "600" },
+    tableTopRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: spacing.md,
+    },
+    tableHeadPill: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: radius.full,
+      backgroundColor: colors.primarySoft,
+      borderWidth: 1,
+      borderColor: "rgba(255,45,111,0.22)",
+    },
+    tableHeadPillText: { color: colors.primary, fontSize: 11, fontWeight: "800" },
+    tableCount: { color: colors.muted, fontSize: 11, fontWeight: "700" },
+    tableRow: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: spacing.md,
+      paddingVertical: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    tableRank: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: 1,
+    },
+    tableRankText: { fontSize: 13, fontWeight: "900" },
+    tableInfo: { flex: 1, minWidth: 0, gap: 6 },
+    tableProductName: { color: colors.fg, fontSize: 12.5, fontWeight: "700", lineHeight: 18 },
+    tableMetaRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
+    tableChip: {
+      flexDirection: "row-reverse",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    tableChipText: { color: colors.fgSoft, fontSize: 10, fontWeight: "700" },
     emptyText: { color: colors.muted, fontSize: 12, textAlign: "center", paddingVertical: spacing.md },
-    barChart: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", height: 190, gap: 4, paddingTop: spacing.sm },
-    barColumn: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 4 },
+    barScroll: { height: 190 },
+    barChart: { flexDirection: "row", alignItems: "flex-end", gap: 4, paddingTop: spacing.sm },
+    barColumn: { width: 34, alignItems: "center", justifyContent: "flex-end", gap: 4 },
     barColumnTrack: { width: "100%", height: 130, backgroundColor: colors.surface2, borderRadius: radius.md, overflow: "hidden", justifyContent: "flex-end" },
     barColumnFill: { width: "100%", borderRadius: radius.md },
     barColumnValue: { color: colors.fgSoft, fontSize: 8, fontWeight: "700", textAlign: "center" },
     barColumnLabel: { color: colors.muted, fontSize: 9, fontWeight: "600" },
-    chartLegend: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
-    legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+    chartLegend: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md },
+    legendItem: { flexDirection: "row-reverse", alignItems: "center", gap: 6 },
     legendDot: { width: 10, height: 10, borderRadius: 5 },
     legendText: { color: colors.muted, fontSize: 11, fontWeight: "600" },
   });

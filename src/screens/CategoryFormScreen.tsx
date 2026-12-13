@@ -1,11 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
 import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -119,6 +120,34 @@ export function CategoryFormScreen() {
   const [attributes, setAttributes] = useState<AttributeDraft[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]);
 
+  const initialRef = useRef({
+    name: "",
+    description: "",
+    isActive: true,
+    imageUrl: null as string | null,
+  });
+  const [leaving, setLeaving] = useState(false);
+  const [guardOff, setGuardOff] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    description !== initialRef.current.description ||
+    isActive !== initialRef.current.isActive ||
+    imageUrl !== initialRef.current.imageUrl;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !guardOff && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit || !id) return;
     (async () => {
@@ -145,6 +174,12 @@ export function CategoryFormScreen() {
             sortOrder: attr.sortOrder ?? index,
           })),
         );
+        initialRef.current = {
+          name: category?.name ?? "",
+          description: category?.description ?? "",
+          isActive: category?.isActive ?? true,
+          imageUrl: category?.imageUrl ?? null,
+        };
       } catch (e) {
         notifyError(e);
       } finally {
@@ -263,6 +298,7 @@ export function CategoryFormScreen() {
             .map((a) => createCategoryAttribute(categoryId, attributePayload(a))),
         ]);
       }
+      setGuardOff(true);
       setStep(3);
     } catch (e) {
       notifyError(e);
@@ -281,6 +317,9 @@ export function CategoryFormScreen() {
     setImagePreview(null);
     setAttributes([]);
     setRemovedIds([]);
+    initialRef.current = { name: "", description: "", isActive: true, imageUrl: null };
+    setGuardOff(false);
+    setLeaving(false);
   };
 
   const preview = imagePreview ?? resolveImage(imageUrl);
@@ -340,6 +379,7 @@ export function CategoryFormScreen() {
               contentContainerStyle={styles.content}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
+              pointerEvents={saving ? "none" : "auto"}
             >
               {step === 1 ? (
                 <>
@@ -413,6 +453,7 @@ export function CategoryFormScreen() {
                           hitSlop={8}
                           onPress={() => removeAttribute(attr)}
                           style={styles.attrRemove}
+                          accessibilityLabel="حذف ویژگی"
                         >
                           <Ionicons name="trash-outline" size={15} color={colors.danger} />
                         </Pressable>
@@ -438,6 +479,8 @@ export function CategoryFormScreen() {
                                 })
                               }
                               style={[styles.typeChip, active && styles.typeChipActive]}
+                              accessibilityRole="radio"
+                              accessibilityState={{ selected: active }}
                             >
                               <Ionicons
                                 name={type.icon}
@@ -459,6 +502,8 @@ export function CategoryFormScreen() {
                           updateAttribute(attr.id, { isRequired: !attr.isRequired })
                         }
                         style={styles.requiredRow}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: attr.isRequired }}
                       >
                         <View
                           style={[styles.checkbox, attr.isRequired && styles.checkboxOn]}
@@ -496,6 +541,7 @@ export function CategoryFormScreen() {
                                   })
                                 }
                                 style={styles.optionRemove}
+                                accessibilityLabel="حذف گزینه"
                               >
                                 <Ionicons name="close" size={14} color={colors.muted} />
                               </Pressable>

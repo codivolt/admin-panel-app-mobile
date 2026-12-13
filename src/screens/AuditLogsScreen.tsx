@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -148,11 +148,14 @@ export function AuditLogsScreen() {
   const [query, setQuery] = useState("");
   const [action, setAction] = useState("");
   const [resource, setResource] = useState("");
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
 
   const load = async (
     targetPage = 1,
     mode: "initial" | "refresh" | "quiet" = "initial",
   ) => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
@@ -167,8 +170,10 @@ export function AuditLogsScreen() {
       setTotal(res.total ?? 0);
       setTotalPages(Math.max(1, res.totalPages ?? 1));
       setPage(targetPage);
+      hasLoadedOnce.current = true;
     } catch {
       // API layer shows the error toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -280,6 +285,14 @@ export function AuditLogsScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={colors.primary} size="large" />
         </View>
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load(page, "initial")}
+        />
       ) : (
         <FlatList
           data={items}
@@ -301,7 +314,11 @@ export function AuditLogsScreen() {
           ListEmptyComponent={
             <EmptyState
               icon="list-outline"
-              title="فعالیتی با این فیلتر پیدا نشد"
+              title={
+                search || action || resource
+                  ? "فعالیتی با این فیلتر پیدا نشد"
+                  : "هنوز فعالیتی ثبت نشده"
+              }
               text="جستجو یا فیلترها را تغییر دهید."
             />
           }

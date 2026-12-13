@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -65,6 +66,43 @@ export function PaymentAccountFormScreen() {
   const [sortOrder, setSortOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
 
+  const initialRef = useRef({
+    name: "",
+    type: "card_to_card" as PaymentAccountType,
+    bankName: "",
+    accountHolder: "",
+    cardNumber: "",
+    sheba: "",
+    cryptoAddress: "",
+    sortOrder: "0",
+    isActive: true,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    type !== initialRef.current.type ||
+    bankName !== initialRef.current.bankName ||
+    accountHolder !== initialRef.current.accountHolder ||
+    cardNumber !== initialRef.current.cardNumber ||
+    sheba !== initialRef.current.sheba ||
+    cryptoAddress !== initialRef.current.cryptoAddress ||
+    sortOrder !== initialRef.current.sortOrder ||
+    isActive !== initialRef.current.isActive;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit) return;
     (async () => {
@@ -84,6 +122,17 @@ export function PaymentAccountFormScreen() {
         setCryptoAddress(account.cryptoAddress ?? "");
         setSortOrder(String(account.sortOrder ?? 0));
         setIsActive(account.isActive);
+        initialRef.current = {
+          name: account.name,
+          type: account.type,
+          bankName: account.bankName ?? "",
+          accountHolder: account.accountHolder ?? "",
+          cardNumber: account.cardNumber ?? "",
+          sheba: account.sheba ?? "",
+          cryptoAddress: account.cryptoAddress ?? "",
+          sortOrder: String(account.sortOrder ?? 0),
+          isActive: account.isActive,
+        };
       } catch (error) {
         notifyError(error);
       } finally {
@@ -128,7 +177,7 @@ export function PaymentAccountFormScreen() {
         await createPaymentAccount(payload);
         toast.success("روش پرداخت ساخته شد");
       }
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -174,6 +223,9 @@ export function PaymentAccountFormScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        pointerEvents={saving ? "none" : "auto"}
       >
         <View style={styles.section}>
           <View style={styles.sectionHead}>
@@ -328,7 +380,13 @@ export function PaymentAccountFormScreen() {
         <View style={styles.submitRow}>
           <Pressable
             style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (dirty) {
+                confirmExit();
+              } else {
+                navigation.goBack();
+              }
+            }}
             disabled={saving}
           >
             <Text style={styles.cancelText}>انصراف</Text>
@@ -418,7 +476,7 @@ const createStyles = (colors: ThemeColors) =>
 
     typeGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
     typeOption: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 5,
       paddingHorizontal: 10,

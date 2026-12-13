@@ -529,7 +529,7 @@ const createStyles = (colors: ThemeColors) =>
   heroStats: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.md },
   heroStat: {
     flex: 1,
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 5,
@@ -553,7 +553,7 @@ const createStyles = (colors: ThemeColors) =>
     paddingBottom: 4,
   },
   chip: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
     paddingHorizontal: 10,
@@ -656,7 +656,7 @@ const createStyles = (colors: ThemeColors) =>
     textAlign: "right",
   },
   statusPill: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 7,
@@ -681,7 +681,7 @@ const createStyles = (colors: ThemeColors) =>
     marginTop: 6,
   },
   metaChip: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 7,

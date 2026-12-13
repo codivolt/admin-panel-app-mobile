@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -55,6 +56,43 @@ export function ArticleFormScreen() {
   const [metaTitle, setMetaTitle] = useState("");
   const [metaDescription, setMetaDescription] = useState("");
 
+  const initialRef = useRef({
+    title: "",
+    slug: "",
+    authorName: "",
+    status: "draft" as "draft" | "published",
+    coverImage: "",
+    excerpt: "",
+    content: "",
+    metaTitle: "",
+    metaDescription: "",
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    title !== initialRef.current.title ||
+    slug !== initialRef.current.slug ||
+    authorName !== initialRef.current.authorName ||
+    status !== initialRef.current.status ||
+    coverImage !== initialRef.current.coverImage ||
+    excerpt !== initialRef.current.excerpt ||
+    content !== initialRef.current.content ||
+    metaTitle !== initialRef.current.metaTitle ||
+    metaDescription !== initialRef.current.metaDescription;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     if (!isEdit) return;
     (async () => {
@@ -75,6 +113,17 @@ export function ArticleFormScreen() {
         setContent(article.content ?? "");
         setMetaTitle(article.metaTitle ?? "");
         setMetaDescription(article.metaDescription ?? "");
+        initialRef.current = {
+          title: article.title,
+          slug: article.slug ?? "",
+          authorName: article.authorName ?? "",
+          status: article.status,
+          coverImage: article.coverImage ?? "",
+          excerpt: article.excerpt ?? "",
+          content: article.content ?? "",
+          metaTitle: article.metaTitle ?? "",
+          metaDescription: article.metaDescription ?? "",
+        };
       } catch (error) {
         notifyError(error);
       } finally {
@@ -155,7 +204,7 @@ export function ArticleFormScreen() {
         await createArticle(payload);
         toast.success("مقاله ساخته شد");
       }
-      navigation.goBack();
+      setLeaving(true);
     } catch (error) {
       notifyError(error);
     } finally {
@@ -203,6 +252,9 @@ export function ArticleFormScreen() {
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        pointerEvents={saving ? "none" : "auto"}
       >
         <View style={styles.section}>
           <View style={styles.sectionHead}>
@@ -278,7 +330,11 @@ export function ArticleFormScreen() {
           {preview ? (
             <View style={styles.coverPreviewWrap}>
               <Image source={{ uri: preview }} style={styles.coverPreview} />
-              <Pressable style={styles.removeCoverBtn} onPress={removeCover}>
+              <Pressable
+                style={styles.removeCoverBtn}
+                onPress={removeCover}
+                accessibilityLabel="حذف تصویر کاور"
+              >
                 <Ionicons name="close" size={16} color="#fff" />
               </Pressable>
             </View>
@@ -358,7 +414,13 @@ export function ArticleFormScreen() {
         <View style={styles.submitRow}>
           <Pressable
             style={({ pressed }) => [styles.cancelBtn, pressed && styles.pressed]}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (dirty) {
+                confirmExit();
+              } else {
+                navigation.goBack();
+              }
+            }}
             disabled={saving}
           >
             <Text style={styles.cancelText}>انصراف</Text>
@@ -442,7 +504,7 @@ const createStyles = (colors: ThemeColors) =>
     statusRow: { flexDirection: "row-reverse", gap: 6 },
     statusOption: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,

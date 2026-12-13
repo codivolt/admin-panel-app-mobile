@@ -163,6 +163,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   pageBtn: {
+    minHeight: 44,
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
@@ -187,6 +188,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   richBtn: {
+    minHeight: 44,
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,

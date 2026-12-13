@@ -46,6 +46,7 @@ export function NotificationsScreen() {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const focusedOnce = useRef(false);
+  const listRef = useRef<FlatList<any>>(null);
 
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,15 +55,20 @@ export function NotificationsScreen() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [markingAll, setMarkingAll] = useState(false);
   const [page, setPage] = useState(1);
+  const [failed, setFailed] = useState(false);
+  const hasLoadedOnce = useRef(false);
   const PAGE_SIZE = 10;
 
   const load = async (mode: "initial" | "refresh" | "quiet" = "initial") => {
+    setFailed(false);
     if (mode === "refresh") setRefreshing(true);
     else if (mode === "initial") setLoading(true);
     try {
       setItems(await getNotifications());
+      hasLoadedOnce.current = true;
     } catch {
       // the API layer already shows the error as a toast
+      if (mode === "initial" && !hasLoadedOnce.current) setFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -303,8 +309,17 @@ export function NotificationsScreen() {
 
       {loading && items.length === 0 ? (
         <ListSkeleton count={4} leading="icon" lines={["42%", "78%"]} />
+      ) : !loading && failed ? (
+        <EmptyState
+          icon="cloud-offline-outline"
+          title="لیست بارگذاری نشد"
+          text="اتصال به سرور برقرار نبود. دوباره تلاش کنید."
+          actionLabel="تلاش دوباره"
+          onAction={() => load("initial")}
+        />
       ) : (
         <FlatList
+          ref={listRef}
           data={paged}
           keyExtractor={(item) => item.id}
           ListHeaderComponent={header}
@@ -395,7 +410,12 @@ export function NotificationsScreen() {
             );
           }}
           ListFooterComponent={
-            <ListPager page={currentPage} pageCount={pageCount} onChange={setPage} />
+            <ListPager page={currentPage} pageCount={pageCount} onChange={(next) => {
+                const target = Math.min(Math.max(1, next), pageCount);
+                if (target === currentPage) return;
+                setPage(target);
+                listRef.current?.scrollToOffset({ offset: 0, animated: true });
+              }} />
           }
           ListEmptyComponent={
             <EmptyState
@@ -474,7 +494,7 @@ const createStyles = (colors: ThemeColors) =>
     heroStats: { flexDirection: "row-reverse", gap: 6, marginTop: spacing.md },
     heroStat: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 4,
@@ -529,7 +549,8 @@ const createStyles = (colors: ThemeColors) =>
       marginBottom: spacing.xs,
     },
     refreshBtn: {
-      flexDirection: "row",
+      minHeight: 44,
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 5,
       paddingHorizontal: 10,
@@ -540,7 +561,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     refreshText: { color: colors.muted, fontSize: 10.5, fontWeight: "700" },
     markAllBtn: {
-      flexDirection: "row",
+      minHeight: 44,
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 5,
       paddingHorizontal: 11,
@@ -614,8 +636,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     orderLinkText: { color: colors.primary, fontSize: 10, fontWeight: "800" },
     readBtn: {
-      width: 32,
-      height: 32,
+      width: 40,
+      height: 40,
       borderRadius: radius.md,
       alignItems: "center",
       justifyContent: "center",

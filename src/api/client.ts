@@ -323,8 +323,11 @@ export const removeWarehouseProduct = (id: string, productId: string) =>
 export const getOrders = (page = 1, limit = 20) =>
   api<Paginated<Order>>(`/orders?page=${page}&limit=${limit}`);
 
-export const getUsers = (page = 1, limit = 20) =>
-  api<Paginated<User>>(`/users?page=${page}&limit=${limit}`);
+export const getUsers = (page = 1, limit = 20, search = "") => {
+  const params = [`page=${page}`, `limit=${limit}`];
+  if (search.trim()) params.push(`search=${encodeURIComponent(search.trim())}`);
+  return api<Paginated<User>>(`/users?${params.join("&")}`);
+};
 
 export const updateOrderStatus = (id: string, status: string) =>
   api<Order>(`/orders/${id}/status`, {

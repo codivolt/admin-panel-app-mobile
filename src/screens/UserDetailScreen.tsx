@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { getUser, getUserAddresses } from "../api/client";
 import { AdminHeader } from "../components/AdminHeader";
@@ -66,10 +66,10 @@ export function UserDetailScreen() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>اطلاعات کاربر</Text>
-          <Text style={styles.row}>نام: {name}</Text>
-          <Text style={styles.row}>تلفن: {user?.phone ?? "—"}</Text>
-          <Text style={styles.row}>ایمیل: {user?.email ?? "—"}</Text>
-          <Text style={styles.row}>نقش: {user?.role ? ROLE_LABELS[user.role] ?? user.role : "—"}</Text>
+          <Text style={styles.row} numberOfLines={2}>نام: {name}</Text>
+          <Text style={styles.row} numberOfLines={2}>تلفن: {user?.phone ?? "—"}</Text>
+          <Text style={styles.row} numberOfLines={2}>ایمیل: {user?.email ?? "—"}</Text>
+          <Text style={styles.row} numberOfLines={2}>نقش: {user?.role ? ROLE_LABELS[user.role] ?? user.role : "—"}</Text>
         </View>
 
         <View style={styles.card}>
@@ -86,14 +86,15 @@ export function UserDetailScreen() {
                 : null;
               return (
                 <View key={a.id} style={styles.addressCard}>
-                  <Text style={styles.addressTitle}>{a.title || a.recipientName || a.fullName || "آدرس"}</Text>
-                  <Text style={styles.addressText}>
+                  <Text style={styles.addressTitle} numberOfLines={2}>{a.title || a.recipientName || a.fullName || "آدرس"}</Text>
+                  <Text style={styles.addressText} numberOfLines={4}>
                     {[a.province, a.city, a.addressLine || a.address].filter(Boolean).join(" - ")}
                   </Text>
-                  {a.phone ? <Text style={styles.addressText}>تلفن: {a.phone}</Text> : null}
-                  {a.postalCode ? <Text style={styles.addressText}>کد پستی: {a.postalCode}</Text> : null}
+                  {a.phone ? <Text style={styles.addressText} numberOfLines={1}>تلفن: {a.phone}</Text> : null}
+                  {a.postalCode ? <Text style={styles.addressText} numberOfLines={1}>کد پستی: {a.postalCode}</Text> : null}
                   {hasCoords ? (
                     <View style={styles.mapWrap}>
+                      {Platform.OS === "web" ? (
                       <View style={{ height: 160, overflow: "hidden", borderRadius: radius.lg }}>
                         <iframe
           width="100%"
@@ -105,6 +106,7 @@ export function UserDetailScreen() {
           src={`https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.01},${lat - 0.01},${lng + 0.01},${lat + 0.01}&layer=mapnik&marker=${lat},${lng}`}
         />
                       </View>
+                      ) : null}
                       <Pressable
                         style={styles.mapBtn}
                         onPress={() => Linking.openURL(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`)}
@@ -151,13 +153,13 @@ const createStyles = (colors: ThemeColors) =>
       padding: spacing.md,
       marginBottom: spacing.sm,
     },
-    addressTitle: { color: colors.fg, fontSize: 13.5, fontWeight: "800", textAlign: "right" },
-    addressText: { color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "right" },
+    addressTitle: { color: colors.fg, fontSize: 13.5, fontWeight: "800", textAlign: "right", flexShrink: 1, minWidth: 0 },
+    addressText: { color: colors.muted, fontSize: 12, marginTop: 2, textAlign: "right", flexShrink: 1, minWidth: 0, overflow: "hidden" },
     mapWrap: { marginTop: spacing.sm },
     mapImage: { width: "100%", height: 160, borderRadius: radius.lg },
     coords: { color: colors.muted, fontSize: 11, marginTop: 4, textAlign: "left" },
     mapBtn: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 6,

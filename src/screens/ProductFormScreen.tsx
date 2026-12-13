@@ -1,12 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useNavigation, usePreventRemove, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import * as ImagePicker from "expo-image-picker";
-import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Image,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -79,6 +77,47 @@ export function ProductFormScreen() {
   const [attrValueIds, setAttrValueIds] = useState<Record<string, string>>({});
   const [loadingAttrs, setLoadingAttrs] = useState(false);
 
+  const initialRef = useRef({
+    name: "",
+    slug: "",
+    description: "",
+    price: "",
+    stock: "",
+    sku: "",
+    isActive: true,
+    categoryId: null as string | null,
+    brandId: null as string | null,
+    warehouseId: null as string | null,
+    imageUrl: null as string | null,
+  });
+  const [leaving, setLeaving] = useState(false);
+
+  const dirty =
+    name !== initialRef.current.name ||
+    slug !== initialRef.current.slug ||
+    description !== initialRef.current.description ||
+    price !== initialRef.current.price ||
+    stock !== initialRef.current.stock ||
+    sku !== initialRef.current.sku ||
+    isActive !== initialRef.current.isActive ||
+    categoryId !== initialRef.current.categoryId ||
+    brandId !== initialRef.current.brandId ||
+    warehouseId !== initialRef.current.warehouseId ||
+    imageUrl !== initialRef.current.imageUrl;
+
+  const confirmExit = () => {
+    Alert.alert("خروج از فرم", "تغییرات ذخیره‌نشده حذف می‌شود، خارج شوید؟", [
+      { text: "ادامه ویرایش", style: "cancel" },
+      { text: "خروج", style: "destructive", onPress: () => setLeaving(true) },
+    ]);
+  };
+
+  usePreventRemove(dirty && !leaving, confirmExit);
+
+  useEffect(() => {
+    if (leaving) navigation.pop();
+  }, [leaving, navigation]);
+
   useEffect(() => {
     (async () => {
       try {
@@ -148,6 +187,20 @@ export function ProductFormScreen() {
         } catch {
           // ignore
         }
+
+        initialRef.current = {
+          name: product?.name ?? "",
+          slug: product?.slug ?? "",
+          description: product?.description ?? "",
+          price: product?.price != null ? String(product.price) : "",
+          stock: product?.stock != null ? String(product.stock) : "",
+          sku: product?.sku ?? "",
+          isActive: product?.isActive ?? true,
+          categoryId: cid,
+          brandId: bid,
+          warehouseId: null,
+          imageUrl: product?.imageUrl ?? null,
+        };
       } catch (e) {
         notifyError(e);
       } finally {
@@ -271,7 +324,7 @@ export function ProductFormScreen() {
       }
 
       toast.success(isEdit ? "محصول به‌روزرسانی شد" : "محصول ساخته شد");
-      navigation.goBack();
+      setLeaving(true);
     } catch (e) {
       notifyError(e);
     } finally {
@@ -297,11 +350,11 @@ export function ProductFormScreen() {
       <AdminHeader title={isEdit ? "ویرایش محصول" : "محصول جدید"} subtitle="اطلاعات و ویژگی‌ها" icon="cube" showBack />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} pointerEvents={saving ? "none" : "auto"}>
           <ImagePickerField imageUri={preview} onPress={pickImage} loading={uploading} label="افزودن تصویر محصول" hint="JPG یا PNG – اختیاری" style={styles.imagePicker} />
 
           <View style={styles.field}>
-            <Text style={styles.label}>نام محصول</Text>
+            <Text style={styles.label}>نام محصول *</Text>
             <View style={styles.inputWrap}>
               <TextInput style={styles.input} placeholder="مثلاً گوشی هوشمند" value={name} onChangeText={setName} />
             </View>
@@ -325,13 +378,13 @@ export function ProductFormScreen() {
             <View style={[styles.field, { flex: 1 }]}>
               <Text style={styles.label}>قیمت</Text>
               <View style={styles.inputWrap}>
-                <TextInput style={styles.input} placeholder="0" value={price} onChangeText={setPrice} keyboardType="numeric" />
+                <TextInput style={styles.input} placeholder="0" value={price} onChangeText={(t) => setPrice(t.replace(/[^\d]/g, ""))} keyboardType="numeric" />
               </View>
             </View>
             <View style={[styles.field, { flex: 1 }]}>
               <Text style={styles.label}>موجودی</Text>
               <View style={styles.inputWrap}>
-                <TextInput style={styles.input} placeholder="0" value={stock} onChangeText={setStock} keyboardType="numeric" />
+                <TextInput style={styles.input} placeholder="0" value={stock} onChangeText={(t) => setStock(t.replace(/[^\d]/g, ""))} keyboardType="numeric" />
               </View>
             </View>
           </View>
@@ -344,7 +397,7 @@ export function ProductFormScreen() {
           </View>
 
           <View style={styles.field}>
-            <Text style={styles.label}>دسته‌بندی</Text>
+            <Text style={styles.label}>دسته‌بندی *</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
               {categories.map((c) => {
                 const active = categoryId === c.id;
@@ -515,7 +568,7 @@ const createStyles = (colors: ThemeColors) =>
     input: { paddingVertical: 13, fontSize: 13.5, color: colors.fg },
     multilineWrap: { paddingTop: 2 },
     multiline: { height: 84, textAlignVertical: "top" },
-    row: { flexDirection: "row", gap: spacing.md },
+    row: { flexDirection: "row-reverse", gap: spacing.md },
 
     toggleRow: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.surface, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, padding: spacing.md, marginBottom: spacing.md },
     toggleSub: { color: colors.muted, fontSize: 11.5, marginTop: 2 },

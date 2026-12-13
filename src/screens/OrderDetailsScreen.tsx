@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -130,6 +131,8 @@ function ReceiptThumb({
   return (
     <Pressable
       onPress={() => src && onPress?.(src)}
+      accessibilityRole="button"
+      accessibilityLabel="نمایش تصویر فیش"
       style={[thumbStyles.box, { backgroundColor: colors.surface2, borderColor: colors.border }]}
     >
       {src ? (
@@ -247,6 +250,19 @@ export function OrderDetailsScreen() {
     } finally {
       setBusy(null);
     }
+  };
+
+  const confirmStatus = (next: string) => {
+    if (!order || next === order.status || busy) return;
+    const label = ORDER_STATUS_LABELS[next] ?? next;
+    Alert.alert("تغییر وضعیت سفارش", `وضعیت سفارش به «${label}» تغییر کند؟`, [
+      { text: "انصراف", style: "cancel" },
+      {
+        text: "تأیید",
+        style: next === "cancelled" ? "destructive" : "default",
+        onPress: () => void changeStatus(next),
+      },
+    ]);
   };
 
   const changePayment = async (next: string, rejectionReason?: string) => {
@@ -394,7 +410,9 @@ export function OrderDetailsScreen() {
           style={styles.summaryCard}
         >
           <View style={styles.summaryTop}>
-            <Text style={styles.summaryCode}>#{shortOrderId(order)}</Text>
+            <Text style={styles.summaryCode} numberOfLines={1}>
+              #{shortOrderId(order)}
+            </Text>
             <Badge
               label={ORDER_STATUS_LABELS[order.status] ?? order.status}
               color={ORDER_STATUS_BADGE[order.status] ?? "muted"}
@@ -445,7 +463,7 @@ export function OrderDetailsScreen() {
           </View>
           <View style={styles.row}>
             <Text style={styles.rowLabel}>موبایل</Text>
-            <Text style={styles.rowValue}>
+            <Text style={[styles.rowValue, styles.rowValueLtr]}>
               {customerPhone ? toFaDigits(customerPhone) : "—"}
             </Text>
           </View>
@@ -479,7 +497,7 @@ export function OrderDetailsScreen() {
               return (
                 <Pressable
                   key={key}
-                  onPress={() => changeStatus(key)}
+                  onPress={() => confirmStatus(key)}
                   disabled={busy !== null}
                   style={[
                     styles.option,
@@ -578,6 +596,8 @@ export function OrderDetailsScreen() {
               <>
                 <Pressable
                   onPress={() => receipt && setViewer(receipt)}
+                  accessibilityRole="button"
+                  accessibilityLabel="نمایش بزرگ‌نمایی فیش"
                   style={styles.receiptPreview}
                 >
                   {receipt ? (
@@ -933,8 +953,15 @@ const createStyles = (colors: ThemeColors) =>
       flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: spacing.sm,
     },
-    summaryCode: { color: colors.fgSoft, fontSize: 13, fontWeight: "900" },
+    summaryCode: {
+      color: colors.fgSoft,
+      fontSize: 13,
+      fontWeight: "900",
+      flexShrink: 1,
+      minWidth: 0,
+    },
     summaryTotal: {
       color: colors.fg,
       fontSize: 24,
@@ -950,7 +977,7 @@ const createStyles = (colors: ThemeColors) =>
       marginTop: spacing.md,
     },
     summaryChip: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,
@@ -990,7 +1017,8 @@ const createStyles = (colors: ThemeColors) =>
     },
     rowLast: { borderBottomWidth: 0 },
     rowLabel: { color: colors.muted, fontSize: 11.5, fontWeight: "700" },
-    rowValue: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", textAlign: "left" },
+    rowValue: { color: colors.fgSoft, fontSize: 12, fontWeight: "700", textAlign: "right" },
+    rowValueLtr: { textAlign: "left", writingDirection: "ltr" },
     rowValueWrap: { flex: 1, textAlign: "right", lineHeight: 19 },
 
     optionGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6 },
@@ -1041,7 +1069,7 @@ const createStyles = (colors: ThemeColors) =>
     receiptActions: { flexDirection: "row-reverse", gap: spacing.sm, marginTop: spacing.sm },
     receiptBtn: {
       flex: 1,
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       justifyContent: "center",
       gap: 5,
@@ -1070,7 +1098,7 @@ const createStyles = (colors: ThemeColors) =>
       gap: 8,
     },
     receiptStatusPill: {
-      flexDirection: "row",
+      flexDirection: "row-reverse",
       alignItems: "center",
       gap: 4,
       paddingHorizontal: 8,

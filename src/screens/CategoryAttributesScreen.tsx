@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -99,11 +100,22 @@ export function CategoryAttributesScreen({ navigation, route }: Props) {
     setModalVisible(true);
   };
 
-  const remove = async (id: string) => {
-    try {
-      await deleteCategoryAttribute(categoryId, id);
-      setAttrs((cur) => cur.filter((a) => a.id !== id));
-    } catch {}
+  const remove = (attr: CategoryAttribute) => {
+    Alert.alert("حذف ویژگی", `«${attr.name}» حذف شود؟`, [
+      { text: "انصراف", style: "cancel" },
+      {
+        text: "حذف",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await deleteCategoryAttribute(categoryId, attr.id);
+            setAttrs((cur) => cur.filter((a) => a.id !== attr.id));
+          } catch (e) {
+            notifyError(e);
+          }
+        },
+      },
+    ]);
   };
 
   const onSubmit = form.handleSubmit(async (data) => {
@@ -195,7 +207,7 @@ export function CategoryAttributesScreen({ navigation, route }: Props) {
                   <Pressable style={styles.iconBtn} onPress={() => openEdit(a)}>
                     <Ionicons name="create-outline" size={18} color={colors.primary} />
                   </Pressable>
-                  <Pressable style={styles.iconBtn} onPress={() => remove(a.id)}>
+                  <Pressable style={styles.iconBtn} onPress={() => remove(a)}>
                     <Ionicons name="trash-outline" size={18} color={colors.danger} />
                   </Pressable>
                 </View>
@@ -323,7 +335,7 @@ const createStyles = (colors: ThemeColors) =>
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   toolbar: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   addBtn: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
     backgroundColor: colors.primary,
@@ -336,7 +348,7 @@ const createStyles = (colors: ThemeColors) =>
   content: { padding: spacing.lg, paddingBottom: 100 },
   empty: { color: colors.muted, textAlign: "center", paddingVertical: spacing.xl, fontSize: 13 },
   card: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     backgroundColor: colors.surface,
     borderRadius: radius.xxl,
@@ -347,7 +359,7 @@ const createStyles = (colors: ThemeColors) =>
     gap: spacing.md,
     ...shadow.card,
   },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, flexWrap: "wrap" },
   name: { fontSize: 14, fontWeight: "800" },
   optRow: { flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" },
   order: { color: colors.muted, fontSize: 11, marginTop: 6 },
@@ -371,7 +383,7 @@ const createStyles = (colors: ThemeColors) =>
   input: { paddingVertical: 13, fontSize: 14 },
   inputWrapError: { borderColor: colors.danger },
   errorText: { color: colors.danger, fontSize: 11, fontWeight: "600", marginTop: 4 },
-  typeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  typeRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   typeChip: {
     paddingHorizontal: 14,
     paddingVertical: 9,
@@ -383,9 +395,9 @@ const createStyles = (colors: ThemeColors) =>
   typeChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   typeText: { color: colors.muted, fontSize: 12, fontWeight: "700" },
   typeTextActive: { color: "#0b0b12" },
-  row: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
+  row: { flexDirection: "row-reverse", gap: spacing.md, alignItems: "flex-start" },
   reqToggle: {
-    flexDirection: "row",
+    flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
     backgroundColor: colors.surface2,
